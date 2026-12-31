@@ -1,8 +1,11 @@
 package BattleStuff;
 
+import ActionStuff.BattleAction;
 import MonsterStuff.Monster;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A class that represents the team, stores the name and a list with each of the trainer's monsters.
@@ -12,7 +15,8 @@ import java.util.ArrayList;
 public class Team {
     String trainerName;
     ArrayList<Monster> teamList = new ArrayList<>();
-    Monster activeMonster;
+    private final Map<String, Integer> inventory = new HashMap<>();
+    public Monster activeMonster;
 
     public Team(String trainerName) {
         this.trainerName = trainerName;
@@ -47,7 +51,7 @@ public class Team {
         teamList.remove(ID);
     }
 
-    void setActiveMonster() {
+    public void setActiveMonster() {
         for (Monster monster : teamList) {
             if (!monster.fainted) {
                 activeMonster = monster;
@@ -55,11 +59,22 @@ public class Team {
         }
     }
 
-    Monster getMonster(int id) {
+    public Monster getMonster(int id) {
         return teamList.get(id);
     }
 
-    boolean canContinue() {
+    public int getActiveMonsterIndex() {
+        return teamList.indexOf(activeMonster);
+    }
+
+    public void setActiveMonsterByIndex(int index) {
+        if (index < 0 || index >= teamList.size()) {
+            throw new IllegalArgumentException("Invalid active monster index: " + index);
+        }
+        activeMonster = teamList.get(index);
+    }
+
+    public boolean canContinue() {
         boolean canContinue = false;
         for (Monster monster : teamList) {
             canContinue = canContinue || !monster.fainted;
@@ -67,7 +82,31 @@ public class Team {
         return canContinue;
     }
 
-    int numPokemon() {
+    public int numPokemon() {
         return teamList.size();
+    }
+
+    public BattleAction getBattleAction() {
+        if (activeMonster == null || activeMonster.getMovesList().isEmpty()) {
+            throw new IllegalStateException("Active monster must have at least one move.");
+        }
+        return activeMonster.getMove(0);
+    }
+
+    public void addItem(String itemName, int quantity) {
+        inventory.put(itemName, inventory.getOrDefault(itemName, 0) + quantity);
+    }
+
+    public boolean consumeItem(String itemName) {
+        int currentQuantity = inventory.getOrDefault(itemName, 0);
+        if (currentQuantity <= 0) {
+            return false;
+        }
+        inventory.put(itemName, currentQuantity - 1);
+        return true;
+    }
+
+    public boolean hasItem(String itemName) {
+        return inventory.getOrDefault(itemName, 0) > 0;
     }
 }

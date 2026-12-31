@@ -9,7 +9,7 @@ import MonsterStuff.Monster;
 public abstract class BattleAction {
     protected int priority;
 
-    public abstract void execute(Monster user, Monster defender);
+    public abstract ActionResult execute(Monster user, Monster defender);
 
     public abstract int getPriority();
 }

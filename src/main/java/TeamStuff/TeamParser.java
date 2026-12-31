@@ -20,7 +20,13 @@ public class TeamParser {
         String file = "Teams/"+trainerName+".json";
         Gson gson = new GsonBuilder().registerTypeAdapter(MoveBase.class, new MoveBaseAdapter())
                 .create();
-        return gson.fromJson(new FileReader(file),Team.class);
+        Team team = gson.fromJson(new FileReader(file),Team.class);
+        for (Monster monster : team.getTeamList()) {
+            for (MoveBase moveBase : monster.getMovesList()) {
+                moveBase.refillPP();
+            }
+        }
+        return team;
 
     }
 

@@ -1,28 +1,43 @@
 package ActionStuff.Move;
 
+import ActionStuff.ActionResult;
 import ActionStuff.BattleAction;
 import MonsterStuff.Monster;
 
 public abstract class MoveBase extends BattleAction {
     int type;
-    String name;
-    int PP;
+    public String name;
+    int currentPP;
     int maxPP;
     MoveBase(){
     }
-    public void execute(Monster user, Monster defender) {}
+    public ActionResult execute(Monster user, Monster defender) {
+        return ActionResult.failed();
+    }
+
+    public boolean canUse() {
+        return currentPP > 0;
+    }
 
 
     void usePP() {
-        PP = PP - 1;
+        if (currentPP > 0) {
+            currentPP = currentPP - 1;
+        }
     }
 
-    public int getPP() {
-        return this.PP;
+    public int getCurrentPP() {
+        return this.currentPP;
     }
 
     public int getMaxPP() {
         return this.maxPP;
+    }
+
+    public void refillPP() {
+        if (maxPP > 0) {
+            currentPP = maxPP;
+        }
     }
 
     public abstract String printMove();

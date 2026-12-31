@@ -1,7 +1,5 @@
 package GSONClasses.Game;
 
-import jdk.nashorn.internal.runtime.Version;
-
 public class GameIndex {
     int game_index;
     Version version;

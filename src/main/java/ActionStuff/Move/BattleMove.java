@@ -1,32 +1,43 @@
 package ActionStuff.Move;
 
+import ActionStuff.ActionResult;
+import BattleStuff.ApplyStatusEffect;
 import MonsterStuff.Monster;
-import Utils.types;
-import me.sargunvohra.lib.pokekotlin.client.PokeApi;
-import me.sargunvohra.lib.pokekotlin.client.PokeApiClient;
-import me.sargunvohra.lib.pokekotlin.model.Move;
-import me.sargunvohra.lib.pokekotlin.model.NamedApiResource;
+import MonsterStuff.Status;
+import Utils.Types;
 
 import java.util.Random;
 import java.util.Scanner;
 import java.util.stream.IntStream;
 
 /**
- * The default battle move, It uses a users stats to deal damage to an opponent.
+ * Represents a battle move used in combat, derived from the base class MoveBase.
+ * This class encapsulates details about a move's power, accuracy, type, and current/max PP,
+ * and handles the execution of the move in combat scenarios including damage calculation,
+ * critical hit determination, and type effectiveness.
  */
 
 public class BattleMove extends MoveBase {
   private static final String CLASS_META_KEY = "BattleMove";
+  private static Random rng = new Random();
 
   int power;
   int accuracy;
+  private boolean inflictsBurn;
 
   public BattleMove(){}
 
   /**
-   * Constructs a move based on a moveString, which the class can write with the print move method.
+   * Constructs a new BattleMove object by parsing a comma-separated string containing move parameters
+   * such as name, power, accuracy, type, and current PP.
    *
-   * @param moveString
+   * @param moveString the comma-separated string representing the move's attributes. The format should be:
+   *                   "name,power,accuracy,type,currentPP", where:
+   *                   - name: The name of the move (String).
+   *                   - power: The power level of the move (int).
+   *                   - accuracy: The accuracy percentage of the move (int).
+   *                   - type: The type of the move (int).
+   *                   - currentPP: The current power points (PP) of the move (int).
    */
 
 
@@ -37,62 +48,50 @@ public class BattleMove extends MoveBase {
     this.power = in.nextInt();
     this.accuracy = in.nextInt();
     this.type = in.nextInt();
-    this.PP = in.nextInt();
-    this.maxPP = this.PP;
+    this.currentPP = in.nextInt();
+    this.maxPP = this.currentPP;
   }
 
-  /**
-   * Constructs a move using the pokeAPI and the ID of a move. This should be moved up to the parent level,
-   * because now you can implicitly call a battle move constructor on any move type. It won't break, but it will
-   * make a default move.
-   * @param moveID
-   */
 
-  BattleMove(int moveID) {
-    PokeApi pokeApi = new PokeApiClient();
-    Move move = pokeApi.getMove(moveID);
-    if (move.getPower() != null) {
-      this.power = move.getPower();
-    } else {
-      System.err.println("The moves power is bugged. it has been set to 50");
-      this.power = 50;
-    }
-    if (move.getAccuracy() != null) {
-      this.accuracy = move.getAccuracy();
-    } else {
-      System.err.println("The moves accuracy is bugged. it has been set to 80");
-      this.power = 80;
-    }
-    NamedApiResource type = move.getType();
-    this.type = types.getType(type.getName());
-    if (move.getPp() != null) {
-      this.PP = move.getPp();
-    } else {
-      System.err.println("The moves PP is bugged. It has been set to 15");
-      this.PP = 15;
-    }
-    name = move.getName();
-  }
 
   public BattleMove(int power, int accuracy, int type, int PP, String moveName) {
     this.power = power;
     this.accuracy = accuracy;
     name = moveName;
     this.type = type;
-    this.PP = PP;
+    this.currentPP = PP;
     this.maxPP = PP;
+    this.inflictsBurn = false;
+  }
+
+  public BattleMove setInflictsBurn(boolean inflictsBurn) {
+    this.inflictsBurn = inflictsBurn;
+    return this;
+  }
+
+  public static void setRandomSeed(long seed) {
+    rng = new Random(seed);
+  }
+
+  public static void resetRandom() {
+    rng = new Random();
   }
 
 
   /**
-   * Uses a special attack if the moove is from a special type, or a physical move if from a phsyical type.
-   * calculates if the move is a crit, need to implement accuracy.
+   * Executes the battle move from the perspective of the user against the target.
+   * Calculates damage based on user stats, target stats, crit chance, damage modifiers, and move type.
+   * Applies damage or outputs a miss message if the move fails to hit.
+   * Reduces the move's remaining PP after execution.
    *
-   * @param user
-   * @param target
+   * @param user   the monster initiating the move, whose stats and level affect attack calculations.
+   * @param target the monster being targeted by the move, whose stats affect damage mitigation.
    */
   @Override
-  public void execute(Monster user, Monster target) {
+  public ActionResult execute(Monster user, Monster target) {
+    if (!canUse() || user.fainted) {
+      return ActionResult.failed();
+    }
     if (isAHit()) {
       double modifier = getModifier(user, target);
       int crit = 1;
@@ -100,13 +99,13 @@ public class BattleMove extends MoveBase {
       if (isCrit) {
         crit = 2;
       }
-      if (IntStream.of(types.physical).anyMatch(x -> x == type)) {
+      if (IntStream.of(Types.physical).anyMatch(x -> x == type)) {
         int damage =
                 (int)
                         Math.round(
                                 ((((((2 * user.getLEVEL() * crit) / 5.) + 2)
                                         * this.getPower()
-                                        * (user.getATK() / (double) target.getDEF()))
+                                        * (user.getEffectiveATK() / (double) target.getDEF()))
                                         / 50
                                         + 2)
                                         * modifier));
@@ -126,7 +125,7 @@ public class BattleMove extends MoveBase {
 
         target.takeDamage(damage);
       }
-      if (IntStream.of(types.special).anyMatch(x -> x == type)) {
+      if (IntStream.of(Types.special).anyMatch(x -> x == type)) {
         int damage =
                 (int)
                         Math.round(
@@ -152,18 +151,24 @@ public class BattleMove extends MoveBase {
         target.takeDamage(damage);
       }
       System.out.println();
+      ActionResult actionResult = ActionResult.success();
+      if (inflictsBurn) {
+        actionResult.addImmediateEffect(new ApplyStatusEffect(true, Status.BURN));
+      }
+      usePP();
+      return actionResult;
     } else {
       System.out.println("Sorry, " + name + " missed.");
+      usePP();
+      return ActionResult.failed();
     }
-    usePP();
-
   }
 
   public int estimateEffect(Monster user, Monster target) {
     return (int) Math.round(((((((2 * user.getLEVEL()) / 5.) + 2)
             * this.getPower()
             * (user.getSPC() / target.getSPC())) / 50 + 2)
-            * types.TYPE_EFFECTIVNESS[type][target.getType1()] * types.TYPE_EFFECTIVNESS[type][target.getType2()]));
+            * Types.TYPE_EFFECTIVNESS[type][target.getType1()] * Types.TYPE_EFFECTIVNESS[type][target.getType2()]));
   }
 
   /**
@@ -175,29 +180,26 @@ public class BattleMove extends MoveBase {
    */
 
   private double getModifier(Monster user, Monster defender) {
-    Random random = new Random();
-    int val = random.nextInt(38);
+    int val = rng.nextInt(38);
     double STAB = 1;
     if (user.getType1() == type || user.getType2() == type) {
       STAB = 1.5;
     }
     return ((217 + val) / 255.)
             * STAB
-            * types.TYPE_EFFECTIVNESS[type][defender.getType1()]
-            * types.TYPE_EFFECTIVNESS[type][defender.getType2()];
+            * Types.TYPE_EFFECTIVNESS[type][defender.getType1()]
+            * Types.TYPE_EFFECTIVNESS[type][defender.getType2()];
   }
 
   private boolean isAHit() {
-    Random rand = new Random();
-    int val = rand.nextInt(256);
+    int val = rng.nextInt(256);
     int target = (accuracy * 256) / 100;
     return val < target;
   }
 
   private boolean isACrit(Monster user) {
     int tVal = user.getSPD() / 2;
-    Random random = new Random();
-    int target = random.nextInt(256);
+    int target = rng.nextInt(256);
     int critNum = Math.min(255, tVal);
     return target < critNum;
   }
@@ -217,7 +219,7 @@ public class BattleMove extends MoveBase {
             + name
             + '\''
             + ", type="
-            + types.typeName(type)
+            + Types.typeName(type)
             + +'}';
   }
 
@@ -230,11 +232,11 @@ public class BattleMove extends MoveBase {
   }
 
   public void usePP() {
-    PP = PP - 1;
+    super.usePP();
   }
 
-  public int getPP() {
-    return PP;
+  public int getCurrentPP() {
+    return currentPP;
   }
 
   public int getMaxPP() {
@@ -264,13 +266,13 @@ public class BattleMove extends MoveBase {
             + ","
             + this.type
             + ","
-            + this.PP
+            + this.currentPP
             + ","
             + "\n";
   }
 
   static String superEffective(int typeOne, Monster def) {
-    double effectiveness = types.TYPE_EFFECTIVNESS[typeOne][def.getType1()] * types.TYPE_EFFECTIVNESS[typeOne][def.getType2()];
+    double effectiveness = Types.TYPE_EFFECTIVNESS[typeOne][def.getType1()] * Types.TYPE_EFFECTIVNESS[typeOne][def.getType2()];
     if (effectiveness == 0) {
       return "ineffective";
     } else if (effectiveness == .5) {

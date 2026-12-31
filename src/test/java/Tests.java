@@ -16,7 +16,7 @@ public class Tests {
 
     @Test
     void moveTest() {
-        // int damage = testmander.basicAttack(35, Utils.types.NORMAL, testle);
+        // int damage = testmander.basicAttack(35, Utils.Types.NORMAL, testle);
         assert (true);
     }
 

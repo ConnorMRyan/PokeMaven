@@ -1,6 +1,7 @@
 package Utils;
 
 import BattleStuff.Battle;
+import BattleStuff.BattleSaveManager;
 import BattleStuff.Team;
 import TeamStuff.TeamBuilder;
 import TeamStuff.TeamParser;
@@ -11,63 +12,101 @@ import java.util.Scanner;
 
 public class Launcher {
 
+    private final Scanner in;
+
+    public Launcher() {
+        this.in = new Scanner(System.in);
+    }
+
     public void Launch() {
-        Scanner in = new Scanner(System.in);
-        System.out.println("What would you like to do?");
-        System.out.println("1- Build a team");
-        System.out.println("2- Have a single player battle");
-        System.out.println("3- Have a multiplayer battle");
-        System.out.println("4 - Quit");
-        if (in.hasNextInt()) {
-            int choice = in.nextInt();
-            if (choice == 1) {
-                TeamBuilder teamBuilder = new TeamBuilder();
-                try {
-                    teamBuilder.writeTeam();
-                } catch (IOException e) {
-                    e.printStackTrace();
+        boolean running = true;
+        while (running) {
+            System.out.println("What would you like to do?");
+            System.out.println("1- Build a team");
+            System.out.println("2- Have a single player battle");
+            System.out.println("3- Have a multiplayer battle");
+            System.out.println("4- Resume saved battle");
+            System.out.println("5 - Quit");
+            if (in.hasNextInt()) {
+                int choice = in.nextInt();
+                switch (choice) {
+                    case 1:
+                        buildTeam();
+                        break;
+                    case 2:
+                        singlePlayer();
+                        break;
+                    case 3:
+                        multiPlayer();
+                        break;
+                    case 4:
+                        resumeBattle();
+                        break;
+                    case 5:
+                        running = false;
+                        break;
+                    default:
+                        System.out.println("Invalid option, please choose 1-5.");
                 }
+            } else {
+                in.next();
+                System.out.println("Invalid option, please choose 1-5.");
             }
-            if (choice == 2) {
-                singlePlayer();
-            }
-            if (choice == 3) {
-                multiPlayer();
-            }
-        } else {
-            in.close();
-            System.out.println("Thanks for playing");
-            System.exit(0);
+        }
+        in.close();
+        System.out.println("Thanks for playing");
+    }
+
+    private void buildTeam() {
+        TeamBuilder teamBuilder = new TeamBuilder();
+        try {
+            teamBuilder.writeTeam();
+        } catch (IOException e) {
+            System.err.println("Could not build team. Please try again.");
         }
     }
 
 
     void singlePlayer() {
-        try {
-            Scanner in = new Scanner(System.in);
+        boolean validTeams = false;
+        while (!validTeams) {
+            try {
             System.out.println("Where is your trainer name located?");
             Team myTeam = TeamParser.makeTeam(in.next());
             System.out.println("Which opponent would you like to play?");
             Team oppTeam = TeamParser.makeTeam(in.next());
             new Battle(myTeam, oppTeam, true);
-        } catch (FileNotFoundException e) {
-            System.err.println("Sorry, something went wrong. ");
-            singlePlayer();
+                validTeams = true;
+            } catch (FileNotFoundException e) {
+                System.err.println("Sorry, something went wrong. Please try again.");
+            }
         }
     }
 
     void multiPlayer() {
-        try {
-            Scanner in = new Scanner(System.in);
+        boolean validTeams = false;
+        while (!validTeams) {
+            try {
             System.out.println("Where is your trainer name located?");
             Team firstTeam = TeamParser.makeTeam(in.next());
             System.out.println("Which opponent would you like to play?");
             Team secTeam = TeamParser.makeTeam(in.next());
             new Battle(firstTeam, secTeam);
-        } catch (FileNotFoundException e) {
-            System.err.println("Sorry, something went wrong. ");
-            singlePlayer();
+                validTeams = true;
+            } catch (FileNotFoundException e) {
+                System.err.println("Sorry, something went wrong. Please try again.");
+            }
         }
 
+    }
+
+    void resumeBattle() {
+        try {
+            System.out.println("Enter save file name:");
+            Battle battle = BattleSaveManager.loadBattle(in.next());
+            battle.runBattle();
+        } catch (Exception e) {
+            System.err.println("Could not resume battle: " + e.getMessage());
+        }
     }
 }

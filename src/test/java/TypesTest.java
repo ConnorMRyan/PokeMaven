@@ -1,23 +1,23 @@
-import Utils.types;
+import Utils.Types;
 import org.junit.jupiter.api.Test;
 
-class typesTest {
+class TypesTest {
 
     @Test
     void getType() {
-        int fire = types.getType("FIRE");
-        assert (fire == types.FIRE);
+        int fire = Types.getType("FIRE");
+        assert (fire == Types.FIRE);
     }
 
     @Test
     void typeName() {
-        String type = types.typeName(1);
+        String type = Types.typeName(1);
         assert (type.equals("FIRE"));
     }
 
     @Test
     void values() {
-        assert (types.FIRE == 1);
+        assert (Types.FIRE == 1);
     }
 
     @Test

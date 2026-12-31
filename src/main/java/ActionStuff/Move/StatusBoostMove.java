@@ -1,10 +1,8 @@
 package ActionStuff.Move;
 
-import ActionStuff.Move.MoveBase;
+import ActionStuff.ActionResult;
 import MonsterStuff.Monster;
-import me.sargunvohra.lib.pokekotlin.client.PokeApi;
-import me.sargunvohra.lib.pokekotlin.client.PokeApiClient;
-import me.sargunvohra.lib.pokekotlin.model.Move;
+
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,42 +11,32 @@ import java.util.Scanner;
 public class StatusBoostMove extends MoveBase {
     Map<String, Integer> statsMap;
     boolean targetOpp;
-    String statMovename;
+    String statMoveName;
 
-
-    StatusBoostMove(final int moveID) {
-        final PokeApi pokeApi = new PokeApiClient();
-        final Move move = pokeApi.getMove(moveID);
-        statMovename = move.getName();
-        PP = move.getPp();
-        maxPP = PP;
-        statsMap = new HashMap<>();
-        for (int i = 0; i < move.getStatChanges().size(); i++) {
-            statsMap.put(move.getStatChanges().get(i).getStat().getName(), move.getStatChanges().get(i).getChange());
-        }
-        targetOpp = !move.getTarget().getName().equals("user");
-    }
 
     public StatusBoostMove(final String str) {
         statsMap = new HashMap<>();
         final Scanner in = new Scanner(str);
         in.useDelimiter(",");
-        this.statMovename = in.next();
+        this.statMoveName = in.next();
         targetOpp = in.next().equals("true");
-        PP = in.nextInt();
+        currentPP = in.nextInt();
         in.useDelimiter("`");
         while (in.hasNext()) {
             final Scanner out = new Scanner(in.next());
             out.useDelimiter(",");
             statsMap.put(out.next(), out.nextInt());
         }
-        maxPP = PP;
+        maxPP = currentPP;
 
     }
 
     @Override
-    public void execute(final Monster user, final Monster defender) {
-        System.out.println(user.getNAME() + " used " + statMovename);
+    public ActionResult execute(final Monster user, final Monster defender) {
+        if (!canUse() || user.fainted) {
+            return ActionResult.failed();
+        }
+        System.out.println(user.getNAME() + " used " + statMoveName);
         Monster target;
         if (targetOpp) {
             target = defender;
@@ -100,6 +88,7 @@ public class StatusBoostMove extends MoveBase {
             }
         }
         usePP();
+        return ActionResult.success();
     }
 
     @Override
@@ -108,7 +97,7 @@ public class StatusBoostMove extends MoveBase {
     }
 
     public String printMove() {
-        final StringBuilder toPrint = new StringBuilder("2\n" + statMovename + "," + targetOpp + "," + PP + ",");
+        final StringBuilder toPrint = new StringBuilder("2\n" + statMoveName + "," + targetOpp + "," + currentPP + ",");
         for (final String str : statsMap.keySet()) {
             toPrint.append(str).append(",").append(statsMap.get(str)).append("`");
         }
@@ -119,7 +108,7 @@ public class StatusBoostMove extends MoveBase {
 
     @Override
     public String toString() {
-        return this.statMovename;
+        return this.statMoveName;
     }
 
 
@@ -129,14 +118,14 @@ public class StatusBoostMove extends MoveBase {
     }
 
     @Override
-    public int getPP() {
-        return PP;
+    public int getCurrentPP() {
+        return currentPP;
     }
 
 
     @Override
      void usePP() {
-        PP = PP - 1;
+        super.usePP();
     }
 }
 

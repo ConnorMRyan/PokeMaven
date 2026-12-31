@@ -1,7 +1,7 @@
 package ActionStuff.Move;
 
 import GSONClasses.Move.Move;
-import Utils.types;
+import Utils.Types;
 
 public class MoveBuilder {
 
@@ -47,7 +47,7 @@ public class MoveBuilder {
             case (0):
                 int power = move.getPower();
                 int accuracy = move.getAccuracy();
-                int type = types.getType(move.getType().getName());
+                int type = Types.getType(move.getType().getName());
                 int PP = move.getPp();
                 String moveName = move.getName();
 

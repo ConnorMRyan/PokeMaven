@@ -1,12 +1,23 @@
 package ActionStuff.Item;
 
+import ActionStuff.ActionResult;
 import ActionStuff.BattleAction;
 import MonsterStuff.Monster;
 
 public class Item extends BattleAction {
-    @Override
-    public void execute(Monster user, Monster defender) {
+    protected final String itemName;
 
+    public Item() {
+        this("Item");
+    }
+
+    public Item(String itemName) {
+        this.itemName = itemName;
+    }
+
+    @Override
+    public ActionResult execute(Monster user, Monster defender) {
+        return ActionResult.failed();
     }
 
     @Override

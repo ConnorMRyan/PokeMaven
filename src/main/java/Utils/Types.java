@@ -1,6 +1,22 @@
 package Utils;
 
-public class types {
+/**
+ * The `Types` class serves as a static utility container for handling Pokémon type information.
+ * It provides constants representing different Pokémon Types and contains methods for retrieving type
+ * identifiers and names. Additionally, it includes a type effectiveness matrix to determine
+ * the effectiveness of various Types in battles.
+ *
+ * Static Fields:
+ * - Integer constants representing different Pokémon Types (e.g., NORMAL, FIRE, WATER, etc.).
+ * - Arrays categorizing Types into `special` and `physical`.
+ * - A 2D array `TYPE_EFFECTIVNESS` to represent the effectiveness of one type against another,
+ *   where values encode the effectiveness levels (e.g., normal, super effective, not very effective, or immune).
+ *
+ * Static Methods:
+ * - `getType(String type)`: Takes a type name (as a string) and returns the corresponding type identifier.
+ * - `typeName(int id)`: Converts a type identifier back into its respective type name (as a string).
+ */
+public class Types {
     public static final int NORMAL = 0;
     public static final int FIRE = 1;
     public static final int WATER = 2;

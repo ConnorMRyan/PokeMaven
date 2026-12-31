@@ -1,0 +1,6 @@
+target/
+.idea/
+# Data and saved teams, created while playing
+MoveJSONs/
+PokemonJSONs/
+Teams/

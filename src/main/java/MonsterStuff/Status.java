@@ -1,4 +1,7 @@
 package MonsterStuff;
 
-public class Status {
+public enum Status {
+    NONE,
+    BURN,
+    PARALYSIS
 }

@@ -1,7 +1,7 @@
 package MonsterStuff;
 
 import GSONClasses.Pokemon.Pokemon;
-import Utils.types;
+import Utils.Types;
 import com.google.gson.Gson;
 
 import java.io.*;
@@ -64,10 +64,10 @@ public class MonsterBuilder {
         DEF = pkmn.getStats().get(2).getBase_stat();
         SPC = pkmn.getStats().get(3).getBase_stat();
         SPD = pkmn.getStats().get(4).getBase_stat();
-        TypeOne = types.getType(pkmn.getTypes().get(0).getType().getName());
-        TypeTwo = types.NO_TYPE;
+        TypeOne = Types.getType(pkmn.getTypes().get(0).getType().getName());
+        TypeTwo = Types.NO_TYPE;
         if(pkmn.getTypes().size() == 2) {
-            TypeTwo = types.getType(pkmn.getTypes().get(0).getType().getName());
+            TypeTwo = Types.getType(pkmn.getTypes().get(0).getType().getName());
         }
         species = pkmn.getName();
         int level = (lvl < 1) ? lvl : 50;

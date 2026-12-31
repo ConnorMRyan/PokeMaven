@@ -8,7 +8,7 @@ import GSONClasses.Deserializers.MoveBaseAdapter;
 import GSONClasses.Move.Move;
 import MonsterStuff.Monster;
 import MonsterStuff.MonsterBuilder;
-import Utils.types;
+import Utils.Types;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
@@ -16,7 +16,6 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.util.Locale;
 import java.util.Scanner;
 
 public class TeamBuilder {
@@ -33,14 +32,22 @@ public class TeamBuilder {
     }
 
     public void writeTeam() throws IOException {
-        String nick = getUsername();
-        FileWriter fileWriter = new FileWriter("C:/Users/mynam/IdeaProjects/PokeMaven/Teams/" + nick + ".json");
-        Team team = new Team(nick);
+        String user = getUsername();
+        FileWriter fileWriter = new FileWriter("C:/Users/mynam/IdeaProjects/PokeMaven/Teams/" + user + ".json");
+        Team team = createTeam(user);
+        fileWriter.write(gson.toJson(team,Team.class));
+        fileWriter.flush();
+        fileWriter.close();
+        closeScanner();
+    }
+
+    Team createTeam(String user) throws IOException {
+        Team team = new Team(user);
         int numPoke = numPokemon();
         for (int i = 0; i < numPoke; i++) {
             Monster monster;
             if(isUsingID()) {
-                 monster = getPokeStringFromID();
+                monster = getPokeStringFromID();
             }else{
                 monster = getPokeStringFromName();
             }
@@ -56,10 +63,7 @@ public class TeamBuilder {
             }
             team.addMonster(monster);
         }
-        fileWriter.write(gson.toJson(team,Team.class));
-        fileWriter.flush();
-        fileWriter.close();
-        closeScanner();
+        return team;
     }
 
     boolean validPokemon(String pokemon) {
@@ -180,11 +184,10 @@ public class TeamBuilder {
         System.out.println("What is the accuracy of the move?");
         int accuracy = tbScan.nextInt();
         System.out.println("What is the type of the move?");
-        int type = types.getType(tbScan.next());
+        int type = Types.getType(tbScan.next());
         System.out.println("How many PP does the move have?");
         int PP = tbScan.nextInt();
-        BattleMove battleMove = new BattleMove(pow,accuracy,type,PP,movename);
-        return battleMove;
+        return new BattleMove(pow,accuracy,type,PP,movename);
     }
 
     int numMoves() {
