@@ -1,5 +1,7 @@
 # PokeMaven
 
+[![Tests](https://github.com/ConnorMRyan/PokeMaven/actions/workflows/tests.yml/badge.svg)](https://github.com/ConnorMRyan/PokeMaven/actions/workflows/tests.yml)
+
 A command-line game that recreates generation 1 Pokémon battles, for one player against the computer or two players at one keyboard. I started it in August 2020.
 
 You can play a version of it in your browser, with sushi instead of Pokémon, at [connorryan.dev/nigirimon](https://connorryan.dev/nigirimon/).
