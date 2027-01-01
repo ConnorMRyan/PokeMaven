@@ -62,7 +62,7 @@ public class Launcher {
         try {
             teamBuilder.writeTeam();
         } catch (IOException e) {
-            System.err.println("Could not build team. Please try again.");
+            System.err.println("Could not build team: " + e.getMessage());
         }
     }
 
@@ -71,14 +71,15 @@ public class Launcher {
         boolean validTeams = false;
         while (!validTeams) {
             try {
-            System.out.println("Where is your trainer name located?");
+            System.out.println("Saved teams: " + TeamParser.savedTeams());
+            System.out.println("Which team is yours?");
             Team myTeam = TeamParser.makeTeam(in.next());
             System.out.println("Which opponent would you like to play?");
             Team oppTeam = TeamParser.makeTeam(in.next());
             new Battle(myTeam, oppTeam, true);
                 validTeams = true;
             } catch (FileNotFoundException e) {
-                System.err.println("Sorry, something went wrong. Please try again.");
+                System.err.println("Sorry, there's no saved team with that name. Please try again.");
             }
         }
     }
@@ -87,14 +88,15 @@ public class Launcher {
         boolean validTeams = false;
         while (!validTeams) {
             try {
-            System.out.println("Where is your trainer name located?");
+            System.out.println("Saved teams: " + TeamParser.savedTeams());
+            System.out.println("Which team is yours?");
             Team firstTeam = TeamParser.makeTeam(in.next());
             System.out.println("Which opponent would you like to play?");
             Team secTeam = TeamParser.makeTeam(in.next());
             new Battle(firstTeam, secTeam);
                 validTeams = true;
             } catch (FileNotFoundException e) {
-                System.err.println("Sorry, something went wrong. Please try again.");
+                System.err.println("Sorry, there's no saved team with that name. Please try again.");
             }
         }
 

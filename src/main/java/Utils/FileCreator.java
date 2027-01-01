@@ -21,7 +21,7 @@ public class FileCreator {
     }
     public static void saveMonsters(int begining, int ending) throws Exception {
         for (int i = begining; i <= ending; i++) {
-            FileWriter fw = new FileWriter(new File("PokemonJSONs\\ID\\" + i + ".json"));
+            FileWriter fw = new FileWriter(new File("PokemonJSONs/ID/" + i + ".json"));
             fw.write(apiParser.getAMonster("" + i));
             fw.flush();
             fw.close();

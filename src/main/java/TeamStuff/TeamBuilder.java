@@ -8,18 +8,20 @@ import GSONClasses.Deserializers.MoveBaseAdapter;
 import GSONClasses.Move.Move;
 import MonsterStuff.Monster;
 import MonsterStuff.MonsterBuilder;
+import Utils.PokeData;
 import Utils.Types;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import java.io.File;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 
 public class TeamBuilder {
     private Scanner tbScan;
+    private final PokeData pokeData = new PokeData();
     Gson gson = new GsonBuilder().registerTypeAdapter(MoveBase.class, new MoveBaseAdapter()).create();
 
 
@@ -33,37 +35,51 @@ public class TeamBuilder {
 
     public void writeTeam() throws IOException {
         String user = getUsername();
-        FileWriter fileWriter = new FileWriter("C:/Users/mynam/IdeaProjects/PokeMaven/Teams/" + user + ".json");
         Team team = createTeam(user);
-        fileWriter.write(gson.toJson(team,Team.class));
-        fileWriter.flush();
-        fileWriter.close();
-        closeScanner();
+        File file = TeamParser.teamFile(user);
+        file.getParentFile().mkdirs();
+        try (FileWriter fileWriter = new FileWriter(file)) {
+            fileWriter.write(gson.toJson(team, Team.class));
+        }
+        System.out.println("Saved your team to " + file.getPath());
     }
 
     Team createTeam(String user) throws IOException {
         Team team = new Team(user);
         int numPoke = numPokemon();
         for (int i = 0; i < numPoke; i++) {
-            Monster monster;
-            if(isUsingID()) {
-                monster = getPokeStringFromID();
-            }else{
-                monster = getPokeStringFromName();
-            }
+            Monster monster = pickMonster();
             int numMoves = numMoves();
             for (int j = 0; j < numMoves; j++) {
-                if (useAPIMove()) {
-                    MoveBase pokeMove = pokeMovesID();
-                    monster.addMove(pokeMove);
-                } else {
-                    MoveBase move = pokeMovesName();
-                    monster.addMove(move);
-                }
+                monster.addMove(pickMove());
             }
             team.addMonster(monster);
         }
         return team;
+    }
+
+    private Monster pickMonster() throws IOException {
+        while (true) {
+            try {
+                return isUsingID() ? getPokeStringFromID() : getPokeStringFromName();
+            } catch (FileNotFoundException e) {
+                System.out.println("Sorry, there's no pokemon with that ID or name.");
+            }
+        }
+    }
+
+    private MoveBase pickMove() throws IOException {
+        while (true) {
+            try {
+                MoveBase move = useAPIMove() ? pokeMovesID() : pokeMovesName();
+                if (move != null) {
+                    return move;
+                }
+                System.out.println("Sorry, only moves that do damage work so far. Please pick another.");
+            } catch (FileNotFoundException e) {
+                System.out.println("Sorry, there's no move with that ID or name.");
+            }
+        }
     }
 
     boolean validPokemon(String pokemon) {
@@ -77,7 +93,7 @@ public class TeamBuilder {
     }
     String getUsername() {
         System.out.println("What would you like as a username?");
-        return tbScan.nextLine();
+        return tbScan.next();
     }
 
     int numPokemon() {
@@ -134,7 +150,7 @@ public class TeamBuilder {
     int getLevel() {
         System.out.println("What level is the pokemon? [1-100]");
         int level = tbScan.nextInt();
-        if (level < 0 || level > 100) {
+        if (level < 1 || level > 100) {
             System.out.println("Sorry, that's not a valid level.");
             return getLevel();
         }
@@ -157,20 +173,18 @@ public class TeamBuilder {
         this.tbScan = new Scanner(System.in);
     }
 
-    MoveBase pokeMovesID() throws FileNotFoundException {
-        // TODO: 12/15/2021 REWORK THIS WHOLE METHOD based on move JSONs 
+    MoveBase pokeMovesID() throws IOException {
         System.out.println("What is the ID of your move?");
         int id = tbScan.nextInt();
-        Move move = gson.fromJson(new FileReader("MoveJSONs/ID/"+ id+".json"),Move.class);
+        Move move = pokeData.getMove(String.valueOf(id));
         MoveBuilder moveBuilder = new MoveBuilder();
         return moveBuilder.getMoveBase(move);
     }
 
-    MoveBase pokeMovesName() throws FileNotFoundException {
-        // TODO: 12/15/2021 REWORK THIS WHOLE METHOD based on move JSONs
-        System.out.println("What is the ID of your move?");
+    MoveBase pokeMovesName() throws IOException {
+        System.out.println("What is the name of your move? Use dashes for spaces, like quick-attack.");
         String name = tbScan.next().toLowerCase();
-        Move move = gson.fromJson(new FileReader("MoveJSONs/NAME/"+ name+".json"),Move.class);
+        Move move = pokeData.getMove(name);
         MoveBuilder moveBuilder = new MoveBuilder();
         return moveBuilder.getMoveBase(move);
     }
@@ -200,9 +214,6 @@ public class TeamBuilder {
         return numMoves;
     }
 
-    void closeScanner() {
-        tbScan.close();
-    }
 
 
 }

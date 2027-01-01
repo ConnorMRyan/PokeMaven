@@ -1,51 +1,55 @@
 package Utils;
 
 import GSONClasses.Move.Move;
+import GSONClasses.Pokemon.Pokemon;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 
+import java.io.FileNotFoundException;
+import java.io.IOException;
+
 
 public class APIParser {
+    private static final String POKE_API = "https://pokeapi.co/api/v2/";
+
+    private final String baseUrl;
     OkHttpClient client = new OkHttpClient();
     GsonBuilder builder = new GsonBuilder()
             .setPrettyPrinting();
     Gson gson = builder.create();
 
-
-    public String getAMonster(String mon) {
-        String url = "https://pokeapi.co/api/v2/pokemon/" + mon;
-        Request request = new Request.Builder()
-                .url(url)
-                .build();
-        try (Response response = client.newCall(request).execute()) {
-            assert response.body() != null;
-            //pkmn = gson.fromJson(response.body().string(),Pokemon.class);
-            return response.body().string();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
-
+    public APIParser() {
+        // -Dpokeapi.url points the game at another copy of the API
+        this(System.getProperty("pokeapi.url", POKE_API));
     }
 
-    public String getAMove(String move) throws Exception {
-        String url = "https://pokeapi.co/api/v2/move/" + move;
-        Move newMove;
+    public APIParser(String baseUrl) {
+        this.baseUrl = baseUrl;
+    }
+
+    public String getAMonster(String mon) throws IOException {
+        return gson.toJson(gson.fromJson(fetch("pokemon/" + mon), Pokemon.class));
+    }
+
+    public String getAMove(String move) throws IOException {
+        return gson.toJson(gson.fromJson(fetch("move/" + move), Move.class));
+    }
+
+    private String fetch(String path) throws IOException {
         Request request = new Request.Builder()
-                .url(url)
+                .url(baseUrl + path)
                 .build();
         try (Response response = client.newCall(request).execute()) {
-            assert response.body() != null;
-            newMove = gson.fromJson(response.body().string(), Move.class);
-            return gson.toJson(newMove);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
+            if (response.code() == 404) {
+                throw new FileNotFoundException("PokeAPI has no " + path);
+            }
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new IOException("PokeAPI answered with status " + response.code());
+            }
+            return response.body().string();
         }
     }
 }

@@ -6,7 +6,8 @@ import Utils.Types;
 public class MoveBuilder {
 
     int findMoveType(String cat) {
-        switch (cat) {
+        // PokeAPI has used both "damage+ailment" and "damage-ailment"
+        switch (cat.replace('+', '-')) {
             case ("damage"):
                 return 0;
             case ("ailment"):
@@ -15,15 +16,15 @@ public class MoveBuilder {
                 return 2;
             case ("heal"):
                 return 3;
-            case ("damage+ailment"):
+            case ("damage-ailment"):
                 return 4;
             case ("swagger"):
                 return 5;
-            case ("damage+lower"):
+            case ("damage-lower"):
                 return 6;
-            case ("damage+raise"):
+            case ("damage-raise"):
                 return 7;
-            case ("damage+heal"):
+            case ("damage-heal"):
                 return 8;
             case ("ohko"):
                 return 9;
@@ -41,43 +42,25 @@ public class MoveBuilder {
     }
 
     public MoveBase getMoveBase(Move move){
+        if (move.getMeta() == null) {
+            return null;
+        }
         int moveType = findMoveType(move.getMeta().getCategory().getName());
 
         switch (moveType) {
             case (0):
-                int power = move.getPower();
-                int accuracy = move.getAccuracy();
-                int type = Types.getType(move.getType().getName());
-                int PP = move.getPp();
-                String moveName = move.getName();
-
-                return new BattleMove(power,accuracy,type,PP,moveName);
-            case (1):
-                return null;
-            case (2):
-                return null;
-            case (3):
-                return null;
             case (4):
-                return null;
-            case (5):
-                return null;
             case (6):
-                return null;
             case (7):
-                return null;
             case (8):
-                return null;
-            case (9):
-                return null;
-            case (10):
-                return null;
-            case (11):
-                return null;
-            case (12):
-                return null;
-            case (13):
-                return null;
+                // Moves that do damage. Side effects, such as a chance to burn, aren't applied yet.
+                if (move.getPower() == 0) {
+                    return null;
+                }
+                int type = Types.getType(move.getType().getName());
+                // PokeAPI gives no accuracy for moves that can't miss
+                int accuracy = move.getAccuracy() == 0 ? 100 : move.getAccuracy();
+                return new BattleMove(move.getPower(), accuracy, type, move.getPp(), move.getName());
             default:
                 return null;
         }

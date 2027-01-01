@@ -1,6 +1,9 @@
 target/
 .idea/
-# Data and saved teams, created while playing
+# Created while playing. Red and Blue are the starter teams.
 MoveJSONs/
 PokemonJSONs/
-Teams/
+BattleSaves/
+Teams/*
+!Teams/Red.json
+!Teams/Blue.json

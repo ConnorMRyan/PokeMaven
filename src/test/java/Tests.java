@@ -1,17 +1,38 @@
 import MonsterStuff.Monster;
+import MonsterStuff.MonsterBuilder;
 import TeamStuff.TeamBuilder;
 import TeamStuff.TeamParser;
-import Utils.DatabaseConnection;
+import Utils.FakePokeApi;
+import Utils.PokeData;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import java.io.File;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Path;
 
 public class Tests {
-    DatabaseConnection db = new DatabaseConnection();
-    Monster testmander = db.makeAMonster(4, 5, "Charlie");
-    Monster testle = db.makeAMonster("Squirtle", 5);
+    @TempDir
+    Path folder;
+    FakePokeApi api;
+    MonsterBuilder builder;
+    Monster testmander;
+    Monster testle;
 
-    public Tests() {
+    @BeforeEach
+    void setUp() throws IOException {
+        api = new FakePokeApi();
+        builder = new MonsterBuilder(new PokeData(folder, api.parser()));
+        testmander = builder.makeMonsterWithID("4", 5, "Charlie");
+        testle = builder.makeMonsterWithName("Squirtle", 5);
+    }
+
+    @AfterEach
+    void tearDown() {
+        api.close();
     }
 
     @Test
@@ -22,36 +43,40 @@ public class Tests {
 
     @Test
     void createMonsterNameless() {
-        String assertedTrue = "Charlie is a level 5 Charmander";
+        String assertedTrue = "Charlie is a level 5 charmander";
         String methodResult = testmander.toString();
         assert (assertedTrue.equals(methodResult));
     }
 
     @Test
     void createMonsterNamed() {
-        String assertedTrue = "Squirtle is a level 5 Squirtle";
+        String assertedTrue = "squirtle is a level 5 squirtle";
         String methodResult = testle.toString();
         assert (assertedTrue.equals(methodResult));
     }
 
     @Test
-    void equalityCheck() {
-        Monster henry = db.makeAMonster(4, 5);
+    void equalityCheck() throws IOException {
+        Monster henry = builder.makeMonsterWithID("4", 5);
         assert (henry.equals(testmander));
         assert (!henry.equals(testle));
     }
 
     @Test
     void testTeambuilder() {
-        TeamBuilder teamBuilder = new TeamBuilder();
-        teamBuilder.createScanner();
-        teamBuilder.getNick();
+        InputStream keyboard = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream("Charlie\n".getBytes()));
+            assert (new TeamBuilder().getNick().equals("Charlie"));
+        } finally {
+            System.setIn(keyboard);
+        }
     }
 
     @Test
     void testTeamParser() {
         try {
-            TeamParser.makeTeam("BrockTeam");
+            TeamParser.makeTeam("Red");
             assert (true);
         } catch (Exception e) {
             assert (false);

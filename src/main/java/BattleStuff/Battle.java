@@ -135,7 +135,7 @@ public class Battle {
             System.out.println(teamOne.trainerName + " Won!");
         }
         if (teamTwo.canContinue()) {
-            System.out.println(teamTwo.trainerName + "Won!");
+            System.out.println(teamTwo.trainerName + " Won!");
         }
     }
 

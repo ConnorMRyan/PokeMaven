@@ -1,82 +1,75 @@
 package MonsterStuff;
 
 import GSONClasses.Pokemon.Pokemon;
+import GSONClasses.Pokemon.MetaType;
+import Utils.PokeData;
 import Utils.Types;
-import com.google.gson.Gson;
 
-import java.io.*;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MonsterBuilder {
+    private static final int DEFAULT_LEVEL = 50;
+
+    private final PokeData pokeData;
+
+    public MonsterBuilder() {
+        this(new PokeData());
+    }
+
+    public MonsterBuilder(PokeData pokeData) {
+        this.pokeData = pokeData;
+    }
 
     public Monster makeMonsterWithID(String id) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/ID/"+id+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn,0,null);
-
+        return makeMonster(pokeData.getPokemon(id), 0, null);
     }
 
     public Monster makeMonsterWithID(String id, int Level) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/ID/"+id+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn,Level,null);
-
+        return makeMonster(pokeData.getPokemon(id), Level, null);
     }
 
     public Monster makeMonsterWithID(String id, int Level, String nick) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/ID/"+id+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn, Level, nick);
-
+        return makeMonster(pokeData.getPokemon(id), Level, nick);
     }
 
     public Monster makeMonsterWithName(String name) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/ID/"+name+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn,0,null);
-
+        return makeMonster(pokeData.getPokemon(name), 0, null);
     }
 
     public Monster makeMonsterWithName(String name, int Level) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/ID/"+name+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn,Level,null);
-
+        return makeMonster(pokeData.getPokemon(name), Level, null);
     }
 
     public Monster makeMonsterWithName(String name, int Level, String nick) throws IOException {
-        String path = "C:/Users/mynam/IdeaProjects/PokeMaven/PokemonJSONs/NAME/"+name+".json";
-        Pokemon pkmn = new Gson().fromJson(new FileReader(new File(path)),Pokemon.class);
-        return makeMonster(pkmn, Level, nick);
-
+        return makeMonster(pokeData.getPokemon(name), Level, nick);
     }
 
-    private Monster makeMonster(Pokemon pkmn,int lvl, String Nick){
-        int HP;
-        int ATK;
-        int DEF;
-        int SPC;
-        int SPD;
-        int TypeOne;
-        int TypeTwo;
-        String species;
-        HP = pkmn.getStats().get(0).getBase_stat();
-        ATK = pkmn.getStats().get(1).getBase_stat();
-        DEF = pkmn.getStats().get(2).getBase_stat();
-        SPC = pkmn.getStats().get(3).getBase_stat();
-        SPD = pkmn.getStats().get(4).getBase_stat();
-        TypeOne = Types.getType(pkmn.getTypes().get(0).getType().getName());
-        TypeTwo = Types.NO_TYPE;
-        if(pkmn.getTypes().size() == 2) {
-            TypeTwo = Types.getType(pkmn.getTypes().get(0).getType().getName());
+    private Monster makeMonster(Pokemon pkmn, int lvl, String Nick) {
+        // PokeAPI's order is HP, attack, defense, special attack, special defense, speed
+        int HP = pkmn.getStats().get(0).getBase_stat();
+        int ATK = pkmn.getStats().get(1).getBase_stat();
+        int DEF = pkmn.getStats().get(2).getBase_stat();
+        int SPC = pkmn.getStats().get(3).getBase_stat();
+        int SPD = pkmn.getStats().get(5).getBase_stat();
+
+        // Types added after generation 1 are left out. That gives the original typing: Magnemite is
+        // just electric again, and Clefairy is normal.
+        List<Integer> types = new ArrayList<>();
+        for (MetaType type : pkmn.getTypes()) {
+            int id = Types.getType(type.getType().getName());
+            if (id != Types.NO_TYPE) {
+                types.add(id);
+            }
         }
-        species = pkmn.getName();
-        int level = (lvl < 1) ? lvl : 50;
+        int TypeOne = types.isEmpty() ? Types.NORMAL : types.get(0);
+        int TypeTwo = types.size() > 1 ? types.get(1) : Types.NO_TYPE;
+
+        String species = pkmn.getName();
+        int level = (lvl < 1) ? DEFAULT_LEVEL : lvl;
         String nickName = (Nick != null) ? Nick : species;
 
-        return new Monster(HP,ATK,DEF,SPC,SPD,TypeOne,TypeTwo,level,nickName,species);
+        return new Monster(HP, ATK, DEF, SPC, SPD, TypeOne, TypeTwo, level, nickName, species);
     }
-
-
-
-
 }

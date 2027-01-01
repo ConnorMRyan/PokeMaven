@@ -18,6 +18,10 @@ public class Team {
     private final Map<String, Integer> inventory = new HashMap<>();
     public Monster activeMonster;
 
+    /** Used by Gson, so that teams saved before inventories existed still get an empty one. */
+    private Team() {
+    }
+
     public Team(String trainerName) {
         this.trainerName = trainerName;
     }
