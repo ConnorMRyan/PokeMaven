@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TurnResolverTest {
 
@@ -134,6 +135,23 @@ class TurnResolverTest {
 
         assertEquals("other", RecordAction.firstAction);
         assertEquals(null, RecordAction.secondAction);
+    }
+
+    @Test
+    void resolveTurn_replacementDoesNotUseTheFaintedMonstersAction() {
+        Team fast = buildTeam("fast", 50);
+        Team slow = buildTeam("slow", 10);
+        Monster fainted = slow.activeMonster;
+        int fastHp = fast.activeMonster.getCurrentHp();
+
+        new TurnResolver().resolveTurn(
+                new TurnAction(fast, slow, new PhysicalAttackAction(0, fainted.getTOTAL_HP())),
+                new TurnAction(slow, fast, new PhysicalAttackAction(0, 20))
+        );
+
+        assertTrue(fainted.isFainted());
+        assertEquals("slow-one", slow.activeMonster.getNAME());
+        assertEquals(fastHp, fast.activeMonster.getCurrentHp());
     }
 
     private Team buildTeam(String name, int speed) {

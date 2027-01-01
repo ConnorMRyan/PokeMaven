@@ -66,7 +66,6 @@ To make your own team, choose `1`. You need the internet the first time you use 
 ## Still to do
 
 - Moves that don't do damage, such as Growl, can't be added to a team yet. Side effects, such as Flamethrower's chance to burn, are skipped.
-- When a Pokémon faints before its turn, the one that replaces it attacks straight away with the fainted one's move.
 - Teams don't start with any items, so "Use item" has no effect.
 - One-hit knockouts, draining moves and moves that take several turns
 - A battle tower mode
