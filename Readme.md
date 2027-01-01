@@ -69,7 +69,7 @@ To make your own team, choose `1`. You need the internet the first time you use 
 - Teams don't start with any items, so "Use item" has no effect.
 - One-hit knockouts, draining moves and moves that take several turns
 - A battle tower mode
-- Saving teams to a database
+- Saving teams to a database. The game doesn't use one today, but `DatabaseConnection` is a working example of how it would connect to PostgreSQL, with its settings in environment variables.
 
 ## Tests
 
