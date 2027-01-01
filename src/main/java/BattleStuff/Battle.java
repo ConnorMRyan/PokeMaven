@@ -145,15 +145,21 @@ public class Battle {
     }
 
     BattleAction compTurn() {
-        BattleAction tenative = inactiveTeam.activeMonster.getMove(0);
-        int oldDmg = 0;
-        for (MoveBase move : inactiveTeam.activeMonster.getMovesList()) {
-            if (move.estimateEffect(inactiveTeam.activeMonster, activeTeam.activeMonster) > oldDmg) {
-                tenative = move;
+        return chooseMove(inactiveTeam.activeMonster, activeTeam.activeMonster);
+    }
+
+    /** Picks the usable move with the highest estimate. With none left, the first move is tried and fails. */
+    static MoveBase chooseMove(Monster user, Monster target) {
+        MoveBase best = null;
+        double bestEffect = Double.NEGATIVE_INFINITY;
+        for (MoveBase move : user.getMovesList()) {
+            double effect = move.estimateEffect(user, target);
+            if (move.canUse() && effect > bestEffect) {
+                best = move;
+                bestEffect = effect;
             }
         }
-        return tenative;
-
+        return best != null ? best : user.getMove(0);
     }
 
 //    SwitchMonster changePokemon(Team team) {

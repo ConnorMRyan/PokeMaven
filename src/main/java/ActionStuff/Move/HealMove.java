@@ -29,7 +29,7 @@ public class HealMove extends MoveBase {
     }
 
     @Override
-    public int estimateEffect(Monster user, Monster defender) {
+    public double estimateEffect(Monster user, Monster defender) {
         return -1 * amountHealed;
     }
 

@@ -251,6 +251,10 @@ public class Monster {
         return DEF;
     }
 
+    public int getEffectiveDEF() {
+        return Math.max(1, getStat(DEF, defMod));
+    }
+
     public int getDefMod() {
         return defMod;
     }
@@ -261,6 +265,10 @@ public class Monster {
 
     public int getSPC() {
         return SPC;
+    }
+
+    public int getEffectiveSPC() {
+        return Math.max(1, getStat(SPC, spcMod));
     }
 
     public int getSpcMod() {
