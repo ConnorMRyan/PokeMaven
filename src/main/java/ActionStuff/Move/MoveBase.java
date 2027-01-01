@@ -42,5 +42,5 @@ public abstract class MoveBase extends BattleAction {
 
     public abstract String printMove();
 
-    public abstract int estimateEffect(Monster user, Monster defender);
+    public abstract double estimateEffect(Monster user, Monster defender);
 }

@@ -19,6 +19,8 @@ import java.util.stream.IntStream;
 
 public class BattleMove extends MoveBase {
   private static final String CLASS_META_KEY = "BattleMove";
+  /** Damage is multiplied by a random 217 to 254, divided by 255. */
+  private static final double AVERAGE_ROLL = (217 + 254) / 2.;
   private static Random rng = new Random();
 
   int power;
@@ -105,7 +107,7 @@ public class BattleMove extends MoveBase {
                         Math.round(
                                 ((((((2 * user.getLEVEL() * crit) / 5.) + 2)
                                         * this.getPower()
-                                        * (user.getEffectiveATK() / (double) target.getDEF()))
+                                        * (user.getEffectiveATK() / (double) target.getEffectiveDEF()))
                                         / 50
                                         + 2)
                                         * modifier));
@@ -131,7 +133,7 @@ public class BattleMove extends MoveBase {
                         Math.round(
                                 ((((((2 * user.getLEVEL() * crit) / 5.) + 2)
                                         * this.getPower()
-                                        * (user.getSPC() / (double) target.getSPC()))
+                                        * (user.getEffectiveSPC() / (double) target.getEffectiveSPC()))
                                         / 50
                                         + 2)
                                         * modifier));
@@ -164,11 +166,16 @@ public class BattleMove extends MoveBase {
     }
   }
 
-  public int estimateEffect(Monster user, Monster target) {
-    return (int) Math.round(((((((2 * user.getLEVEL()) / 5.) + 2)
-            * this.getPower()
-            * (user.getSPC() / target.getSPC())) / 50 + 2)
-            * Types.TYPE_EFFECTIVNESS[type][target.getType1()] * Types.TYPE_EFFECTIVNESS[type][target.getType2()]));
+  /**
+   * The damage this move does on average without a critical hit, counting how often it lands.
+   */
+  @Override
+  public double estimateEffect(Monster user, Monster target) {
+    boolean physical = IntStream.of(Types.physical).anyMatch(x -> x == type);
+    double attack = physical ? user.getEffectiveATK() : user.getEffectiveSPC();
+    double defense = physical ? target.getEffectiveDEF() : target.getEffectiveSPC();
+    double base = ((2 * user.getLEVEL()) / 5. + 2) * power * (attack / defense) / 50 + 2;
+    return base * typeModifier(user, target) * (AVERAGE_ROLL / 255) * accuracy / 100;
   }
 
   /**
@@ -181,12 +188,16 @@ public class BattleMove extends MoveBase {
 
   private double getModifier(Monster user, Monster defender) {
     int val = rng.nextInt(38);
+    return ((217 + val) / 255.) * typeModifier(user, defender);
+  }
+
+  /** The same-type bonus and the type matchup. */
+  private double typeModifier(Monster user, Monster defender) {
     double STAB = 1;
     if (user.getType1() == type || user.getType2() == type) {
       STAB = 1.5;
     }
-    return ((217 + val) / 255.)
-            * STAB
+    return STAB
             * Types.TYPE_EFFECTIVNESS[type][defender.getType1()]
             * Types.TYPE_EFFECTIVNESS[type][defender.getType2()];
   }

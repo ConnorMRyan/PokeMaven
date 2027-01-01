@@ -31,7 +31,6 @@ To make your own team, choose `1`. The game downloads each Pokémon and move fro
 ## Still to do
 
 - Moves that don't do damage, such as Growl, can't be added to a team yet. Side effects, such as Flamethrower's chance to burn, are skipped.
-- The computer doesn't always pick its strongest move.
 - Teams don't start with any items, so "Use item" has no effect.
 - One-hit knockouts, draining moves and moves that take several turns
 - A battle tower mode

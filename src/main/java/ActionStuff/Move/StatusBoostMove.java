@@ -113,7 +113,7 @@ public class StatusBoostMove extends MoveBase {
 
 
     @Override
-    public int estimateEffect(Monster user, Monster defender){
+    public double estimateEffect(Monster user, Monster defender){
         return 0;
     }
 
