@@ -80,4 +80,10 @@ class PokeDataTest {
         assertEquals(100, ((BattleMove) builder.getMoveBase(pokeData.getMove("swift"))).getAccuracy());
         assertNull(builder.getMoveBase(pokeData.getMove("growl")));
     }
+
+    @Test
+    void movesKeepTheirPriority() throws IOException {
+        assertEquals(1, new MoveBuilder().getMoveBase(pokeData.getMove("quick-attack")).getPriority());
+        assertEquals(0, new MoveBuilder().getMoveBase(pokeData.getMove("swift")).getPriority());
+    }
 }

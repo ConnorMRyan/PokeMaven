@@ -286,14 +286,12 @@ public class BattleMove extends MoveBase {
     double effectiveness = Types.TYPE_EFFECTIVNESS[typeOne][def.getType1()] * Types.TYPE_EFFECTIVNESS[typeOne][def.getType2()];
     if (effectiveness == 0) {
       return "ineffective";
-    } else if (effectiveness == .5) {
+    } else if (effectiveness < 1) {
       return "not very effective";
     } else if (effectiveness == 1) {
       return "normally effective";
-    } else if (effectiveness >= 2) {
-      return "super effective!";
     } else {
-      return "something broke";
+      return "super effective!";
     }
 }
 }

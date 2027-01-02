@@ -37,6 +37,7 @@ public class FakePokeApi implements AutoCloseable {
         move("flamethrower", "damage+ailment", "fire", "90", "100");
         move("ember", "damage-ailment", "fire", "40", "100");
         move("swift", "damage", "normal", "60", "null");
+        move("quick-attack", "damage", "normal", "40", "100", 1);
         move("growl", "net-good-stats", "normal", "null", "100");
     }
 
@@ -60,8 +61,12 @@ public class FakePokeApi implements AutoCloseable {
     }
 
     private void move(String name, String category, String type, String power, String accuracy) {
+        move(name, category, type, power, accuracy, 0);
+    }
+
+    private void move(String name, String category, String type, String power, String accuracy, int priority) {
         answers.put("/move/" + name, "{\"name\":\"" + name + "\",\"pp\":15,\"power\":" + power + ",\"accuracy\":"
-                + accuracy + ",\"type\":{\"name\":\"" + type + "\"},\"meta\":{\"category\":{\"name\":\"" + category + "\"}}}");
+                + accuracy + ",\"priority\":" + priority + ",\"type\":{\"name\":\"" + type + "\"},\"meta\":{\"category\":{\"name\":\"" + category + "\"}}}");
     }
 
     @Override

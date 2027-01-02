@@ -5,6 +5,7 @@ import ActionStuff.Item.HealingItem;
 import ActionStuff.Move.MoveBase;
 import ActionStuff.SwitchMonster;
 import MonsterStuff.Monster;
+import Utils.Input;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Scanner;
@@ -44,7 +45,7 @@ public class Battle {
         this.versusAi = battleState.isVersusAi();
         this.teamOne.setActiveMonsterByIndex(battleState.getTeamOneActiveIndex());
         this.teamTwo.setActiveMonsterByIndex(battleState.getTeamTwoActiveIndex());
-        this.activeID = battleState.getActiveId();
+        // A battle always resumes at the start of a turn. What player one had chosen isn't saved.
         refreshActiveTeamPointers();
     }
 
@@ -73,10 +74,6 @@ public class Battle {
 
     public void runBattle() {
         while (checkLost()) {
-            if (activeTeam.activeMonster.fainted && activeTeam.canContinue()) {
-                activeTeam.setActiveMonster();
-            }
-
             if (versusAi) {
                 BattleAction playerAction = battleTurn();
                 if (saveRequested) {
@@ -89,15 +86,14 @@ public class Battle {
                         new TurnAction(inactiveTeam, activeTeam, aiAction)
                 );
             } else {
+                announceTurn();
                 BattleAction playerOne = battleTurn();
                 if (saveRequested) {
                     saveAndExit();
                     return;
                 }
                 switchActive();
-                if (activeTeam.activeMonster.fainted && activeTeam.canContinue()) {
-                    activeTeam.setActiveMonster();
-                }
+                announceTurn();
                 BattleAction playerTwo = battleTurn();
                 if (saveRequested) {
                     saveAndExit();
@@ -113,6 +109,10 @@ public class Battle {
 
             displayHP(teamOne.activeMonster);
             displayHP(teamTwo.activeMonster);
+            if (checkLost()) {
+                replaceFainted(teamOne, teamTwo, false);
+                replaceFainted(teamTwo, teamOne, versusAi);
+            }
         }
         printWinner();
     }
@@ -144,6 +144,54 @@ public class Battle {
         return (teamOne.canContinue() && teamTwo.canContinue());
     }
 
+    private void announceTurn() {
+        System.out.println(activeTeam.trainerName + ", it's your turn.");
+    }
+
+    /** Fills the place of a fainted monster, which doesn't use up a turn. */
+    private void replaceFainted(Team team, Team rival, boolean computer) {
+        if (!team.activeMonster.fainted) {
+            return;
+        }
+        int index;
+        if (computer) {
+            index = chooseReplacement(team, rival.activeMonster);
+        } else {
+            System.out.println(team.trainerName + ", " + team.activeMonster.getNAME() + " fainted.");
+            do {
+                index = changePokemon(team);
+            } while (!canSendOut(team, index));
+        }
+        team.sendOut(index);
+        System.out.println(team.trainerName + " sent out " + team.activeMonster.getNAME() + ".");
+    }
+
+    /** The monster whose best move does the most to the target. */
+    static int chooseReplacement(Team team, Monster target) {
+        int best = -1;
+        double bestEffect = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < team.numPokemon(); i++) {
+            Monster monster = team.getMonster(i);
+            if (monster.fainted) {
+                continue;
+            }
+            double effect = chooseMove(monster, target).estimateEffect(monster, target);
+            if (best == -1 || effect > bestEffect) {
+                best = i;
+                bestEffect = effect;
+            }
+        }
+        return best;
+    }
+
+    private boolean canSendOut(Team team, int index) {
+        if (new SwitchMonster(team, index).isValid(team.activeMonster)) {
+            return true;
+        }
+        System.out.println("Sorry, that one can't be sent out.");
+        return false;
+    }
+
     BattleAction compTurn() {
         return chooseMove(inactiveTeam.activeMonster, activeTeam.activeMonster);
     }
@@ -161,17 +209,6 @@ public class Battle {
         }
         return best != null ? best : user.getMove(0);
     }
-
-//    SwitchMonster changePokemon(Team team) {
-//        System.out.println("Which pokemon would you like to switch to?");
-//        for (int i = 0; i < team.numPokemon(); i++) {
-//            System.out.println((i + 1) + ":- " + team.getMonster(i));
-//        }
-//        int num = in.nextInt() - 1;
-//        return new SwitchMonster(team, num);
-//    }
-
-
 
     void displayHP(Monster monster) {
         System.out.println("--" + monster.getNAME() + "--");
@@ -216,16 +253,25 @@ public class Battle {
 
     BattleAction battleTurn() {
         printBattleMenu();
-        int choice = in.nextInt() - 1;
+        int choice = Input.readNumber(in) - 1;
         if (choice == 0) {
             displayAttacks(activeTeam.activeMonster);
-            return getMove();
+            System.out.println("0: Go back");
+            MoveBase move = getMove();
+            return move != null ? move : battleTurn();
         }
         if (choice == 1) {
-            return new HealingItem(activeTeam, "Potion", 20);
+            HealingItem potion = new HealingItem(activeTeam, "Potion", 20);
+            if (potion.canUse(activeTeam.activeMonster)) {
+                return potion;
+            }
+            System.out.println("Sorry, you can't use a Potion now.");
+            return battleTurn();
         }
         if (choice == 2) {
-            return new SwitchMonster(activeTeam, changePokemon(activeTeam));
+            System.out.println("0: Go back");
+            int index = changePokemon(activeTeam);
+            return index >= 0 && canSendOut(activeTeam, index) ? new SwitchMonster(activeTeam, index) : battleTurn();
         }
         if (choice == 3) {
             System.out.println("Enter save name:");
@@ -246,16 +292,22 @@ public class Battle {
         System.out.println("----------------------");
     }
 
-    MoveBase getMove() {
-        int moveNum = in.nextInt() - 1;
+    /** The move the player picks, or null to go back. */
+    private MoveBase getMove() {
+        int moveNum = Input.readNumber(in) - 1;
+        if (moveNum == -1) {
+            return null;
+        }
         if (moveNum < 0 || moveNum >= activeTeam.activeMonster.getMovesList().size()) {
             System.out.println("Sorry, not a valid move");
             return getMove();
         }
-        return activeTeam
-                .activeMonster
-                .getMove(moveNum);
-
+        MoveBase move = activeTeam.activeMonster.getMove(moveNum);
+        if (!move.canUse() && activeTeam.activeMonster.getMovesList().stream().anyMatch(MoveBase::canUse)) {
+            System.out.println("Sorry, " + move.name + " is out of PP");
+            return getMove();
+        }
+        return move;
     }
 
     void displayAttacks(Monster monster) {
@@ -276,6 +328,6 @@ public class Battle {
         for (int i = 0; i < team.numPokemon(); i++) {
             System.out.println((i + 1) + ":- " + team.getMonster(i));
         }
-        return in.nextInt() - 1;
+        return Input.readNumber(in) - 1;
     }
 }

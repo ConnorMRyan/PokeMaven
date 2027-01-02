@@ -3,9 +3,6 @@ package ActionStuff;
 import BattleStuff.Team;
 import MonsterStuff.Monster;
 
-import java.util.ArrayList;
-import java.util.Collections;
-
 public class SwitchMonster extends BattleAction {
     private final Team team;
     private final int id;
@@ -23,8 +20,7 @@ public class SwitchMonster extends BattleAction {
         if (!isValid(user)) {
             return ActionResult.failed();
         }
-        ArrayList<Monster> tl = team.getTeamList();
-        Collections.swap(tl, tl.indexOf(user), id);
+        team.sendOut(id);
         return ActionResult.success();
     }
 
@@ -32,10 +28,9 @@ public class SwitchMonster extends BattleAction {
         if (id < 0 || id >= team.numPokemon()) {
             return false;
         }
-        ArrayList<Monster> tl = team.getTeamList();
-        int currentIndex = tl.indexOf(user);
-        Monster target = tl.get(id);
-        return !(currentIndex == -1 || id == currentIndex || target.fainted);
+        // Two of the same Pokemon count as equal, so this asks whether it's the very same one
+        Monster target = team.getMonster(id);
+        return target != user && !target.fainted;
     }
 
     @Override

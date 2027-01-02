@@ -23,7 +23,7 @@ public class ActionValidator {
         if (user == null || defender == null || user.isFainted()) {
             return false;
         }
-        // The monster that was going to act has fainted, and its replacement waits until next turn
+        // The action was chosen for a monster that is no longer out
         if (user != turnAction.getUser()) {
             return false;
         }

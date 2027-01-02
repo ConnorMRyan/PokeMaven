@@ -8,6 +8,7 @@ import GSONClasses.Deserializers.MoveBaseAdapter;
 import GSONClasses.Move.Move;
 import MonsterStuff.Monster;
 import MonsterStuff.MonsterBuilder;
+import Utils.Input;
 import Utils.PokeData;
 import Utils.Types;
 import com.google.gson.Gson;
@@ -98,7 +99,7 @@ public class TeamBuilder {
 
     int numPokemon() {
         System.out.println("How many pokemon would you like to create? [6 Max]");
-        int numPokemon = tbScan.nextInt();
+        int numPokemon = Input.readNumber(tbScan);
         if (numPokemon > 0 && numPokemon <= 6) {
             return numPokemon;
         } else {
@@ -149,7 +150,7 @@ public class TeamBuilder {
 
     int getLevel() {
         System.out.println("What level is the pokemon? [1-100]");
-        int level = tbScan.nextInt();
+        int level = Input.readNumber(tbScan);
         if (level < 1 || level > 100) {
             System.out.println("Sorry, that's not a valid level.");
             return getLevel();
@@ -175,7 +176,7 @@ public class TeamBuilder {
 
     MoveBase pokeMovesID() throws IOException {
         System.out.println("What is the ID of your move?");
-        int id = tbScan.nextInt();
+        int id = Input.readNumber(tbScan);
         Move move = pokeData.getMove(String.valueOf(id));
         MoveBuilder moveBuilder = new MoveBuilder();
         return moveBuilder.getMoveBase(move);
@@ -194,19 +195,19 @@ public class TeamBuilder {
         System.out.println("What is the name of the move?");
         String movename = tbScan.next();
         System.out.println("What is the power of the move?");
-        int pow = tbScan.nextInt();
+        int pow = Input.readNumber(tbScan);
         System.out.println("What is the accuracy of the move?");
-        int accuracy = tbScan.nextInt();
+        int accuracy = Input.readNumber(tbScan);
         System.out.println("What is the type of the move?");
         int type = Types.getType(tbScan.next());
         System.out.println("How many PP does the move have?");
-        int PP = tbScan.nextInt();
+        int PP = Input.readNumber(tbScan);
         return new BattleMove(pow,accuracy,type,PP,movename);
     }
 
     int numMoves() {
         System.out.println("How many moves does this pokemon know?(1-4)");
-        int numMoves = tbScan.nextInt();
+        int numMoves = Input.readNumber(tbScan);
         if (numMoves < 1 || numMoves > 4) {
             System.out.println("Sorry you aren't allowed to have that many moves.");
             return numMoves();

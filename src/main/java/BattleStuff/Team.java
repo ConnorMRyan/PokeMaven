@@ -40,7 +40,7 @@ public class Team {
     }
 
     public void addMonster(Monster monster) {
-        if (teamList.size() <= 6) {
+        if (teamList.size() < 6) {
             this.teamList.add(monster);
         } else {
             System.err.println("You can only have 6 pokemon");
@@ -55,12 +55,20 @@ public class Team {
         teamList.remove(ID);
     }
 
+    /** Sends out the first monster that can still fight. */
     public void setActiveMonster() {
         for (Monster monster : teamList) {
             if (!monster.fainted) {
                 activeMonster = monster;
+                return;
             }
         }
+    }
+
+    /** Brings a monster into battle. Stat changes wear off. */
+    public void sendOut(int index) {
+        setActiveMonsterByIndex(index);
+        activeMonster.resetStatMods();
     }
 
     public Monster getMonster(int id) {
@@ -68,7 +76,13 @@ public class Team {
     }
 
     public int getActiveMonsterIndex() {
-        return teamList.indexOf(activeMonster);
+        // indexOf would mix up two of the same Pokemon, which count as equal
+        for (int i = 0; i < teamList.size(); i++) {
+            if (teamList.get(i) == activeMonster) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     public void setActiveMonsterByIndex(int index) {
