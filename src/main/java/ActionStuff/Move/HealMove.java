@@ -6,7 +6,6 @@ import MonsterStuff.Monster;
 public class HealMove extends MoveBase {
     private static final String CLASS_META_KEY = "HealMove";
 
-    int priority = 0;
     int amountHealed;
 
     HealMove(int amountHealed) {
@@ -36,9 +35,5 @@ public class HealMove extends MoveBase {
     @Override
     public int getPriority() {
         return priority;
-    }
-
-    public void setPriority(int priority) {
-        this.priority = priority;
     }
 }

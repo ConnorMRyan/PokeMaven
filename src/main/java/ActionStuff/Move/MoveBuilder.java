@@ -60,7 +60,9 @@ public class MoveBuilder {
                 int type = Types.getType(move.getType().getName());
                 // PokeAPI gives no accuracy for moves that can't miss
                 int accuracy = move.getAccuracy() == 0 ? 100 : move.getAccuracy();
-                return new BattleMove(move.getPower(), accuracy, type, move.getPp(), move.getName());
+                BattleMove built = new BattleMove(move.getPower(), accuracy, type, move.getPp(), move.getName());
+                built.setPriority(move.getPriority());
+                return built;
             default:
                 return null;
         }

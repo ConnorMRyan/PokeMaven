@@ -1,7 +1,6 @@
 package BattleStuff;
 
 import ActionStuff.ActionResult;
-import ActionStuff.SwitchMonster;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -9,6 +8,7 @@ import java.util.Comparator;
 public class TurnResolver {
     private final ActionValidator actionValidator = new ActionValidator();
 
+    /** Plays one turn. A monster that faints stays out until the battle replaces it. */
     public void resolveTurn(TurnAction firstAction, TurnAction secondAction) {
         ArrayList<TurnAction> actionQueue = new ArrayList<>();
         actionQueue.add(firstAction);
@@ -44,13 +44,5 @@ public class TurnResolver {
             battleEffect.apply(actingTeam, targetTeam);
         }
         endTurnEffects.addAll(actionResult.getEndTurnEffects());
-
-        if (turnAction.getAction() instanceof SwitchMonster && actingTeam.canContinue()) {
-            actingTeam.setActiveMonster();
-        }
-
-        if (targetTeam.activeMonster.fainted && targetTeam.canContinue()) {
-            targetTeam.setActiveMonster();
-        }
     }
 }

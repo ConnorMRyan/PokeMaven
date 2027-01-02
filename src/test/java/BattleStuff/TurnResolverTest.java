@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TurnResolverTest {
@@ -45,10 +46,10 @@ class TurnResolverTest {
         Team teamTwo = buildTeam("p2", 5);
         TurnResolver resolver = new TurnResolver();
 
-        String expectedSwitchedTo = teamOne.getMonster(0).getNAME();
+        String expectedSwitchedTo = teamOne.getMonster(1).getNAME();
 
         resolver.resolveTurn(
-                new TurnAction(teamOne, teamTwo, new SwitchMonster(teamOne, 0)),
+                new TurnAction(teamOne, teamTwo, new SwitchMonster(teamOne, 1)),
                 new TurnAction(teamTwo, teamOne, new RecordAction(0, "other"))
         );
 
@@ -65,7 +66,7 @@ class TurnResolverTest {
         String originalActive = teamOne.activeMonster.getNAME();
 
         resolver.resolveTurn(
-                new TurnAction(teamOne, teamTwo, new SwitchMonster(teamOne, 1)),
+                new TurnAction(teamOne, teamTwo, new SwitchMonster(teamOne, 0)),
                 new TurnAction(teamTwo, teamOne, new RecordAction(0, "other"))
         );
 
@@ -138,7 +139,7 @@ class TurnResolverTest {
     }
 
     @Test
-    void resolveTurn_replacementDoesNotUseTheFaintedMonstersAction() {
+    void resolveTurn_aFaintedMonsterDoesNotActAndWaitsToBeReplaced() {
         Team fast = buildTeam("fast", 50);
         Team slow = buildTeam("slow", 10);
         Monster fainted = slow.activeMonster;
@@ -150,8 +151,41 @@ class TurnResolverTest {
         );
 
         assertTrue(fainted.isFainted());
-        assertEquals("slow-one", slow.activeMonster.getNAME());
+        assertSame(fainted, slow.activeMonster);
         assertEquals(fastHp, fast.activeMonster.getCurrentHp());
+    }
+
+    @Test
+    void resolveTurn_tellsTwoOfTheSamePokemonApart() {
+        Team team = new Team("twins");
+        Monster first = new Monster(100, 60, 60, 60, 10, 1, 1, 50, "twin");
+        Monster second = new Monster(100, 60, 60, 60, 10, 1, 1, 50, "twin");
+        team.addMonster(first);
+        team.addMonster(new Monster(100, 60, 60, 60, 10, 1, 1, 50, "other"));
+        team.addMonster(second);
+        team.setActiveMonster();
+        Team rival = buildTeam("rival", 5);
+
+        for (int index : new int[]{2, 1, 0}) {
+            new TurnResolver().resolveTurn(
+                    new TurnAction(team, rival, new SwitchMonster(team, index)),
+                    new TurnAction(rival, team, new RecordAction(0, "other"))
+            );
+            assertSame(team.getMonster(index), team.activeMonster);
+            assertEquals(index, team.getActiveMonsterIndex());
+        }
+        assertSame(first, team.activeMonster);
+    }
+
+    @Test
+    void teamsLeadWithTheirFirstMonsterAndStopAtSix() {
+        Team team = new Team("full");
+        for (int i = 0; i < 7; i++) {
+            team.addMonster(new Monster(100, 60, 60, 60, 10, 1, 1, 50, "monster" + i));
+        }
+        team.setActiveMonster();
+        assertEquals(6, team.numPokemon());
+        assertEquals("monster0", team.activeMonster.getNAME());
     }
 
     private Team buildTeam(String name, int speed) {
