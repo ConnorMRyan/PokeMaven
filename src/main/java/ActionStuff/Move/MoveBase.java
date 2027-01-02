@@ -44,7 +44,10 @@ public abstract class MoveBase extends BattleAction {
         this.priority = priority;
     }
 
-    public abstract String printMove();
+    @Override
+    public int getPriority() {
+        return priority;
+    }
 
     public abstract double estimateEffect(Monster user, Monster defender);
 }

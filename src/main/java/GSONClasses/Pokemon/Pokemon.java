@@ -25,6 +25,7 @@ public class Pokemon {
     String name;
     int order;
     List<NamedURL> past_types;
+    List<PastStats> past_stats;
     Species species;
     @Expose
     Sprite sprites;
@@ -36,6 +37,25 @@ public class Pokemon {
     int weight;
 
     Pokemon() {
+    }
+
+    /** Whether PokeAPI was asked for old stats too. Files saved by earlier versions of the game don't have them. */
+    public boolean hasPastStats() {
+        return past_stats != null;
+    }
+
+    /** A base stat as it was in generation 1. PokeAPI lists past stats from oldest to newest. */
+    public int getOriginalStat(String name, int now) {
+        if (past_stats != null) {
+            for (PastStats past : past_stats) {
+                for (MetaStat stat : past.stats) {
+                    if (stat.stat.name.equals(name)) {
+                        return stat.base_stat;
+                    }
+                }
+            }
+        }
+        return now;
     }
 
     public List<Ability> getAbilities() {

@@ -111,6 +111,14 @@ public class Team {
         return activeMonster.getMove(0);
     }
 
+    public String getTrainerName() {
+        return trainerName;
+    }
+
+    public int countItem(String itemName) {
+        return inventory.getOrDefault(itemName, 0);
+    }
+
     public void addItem(String itemName, int quantity) {
         inventory.put(itemName, inventory.getOrDefault(itemName, 0) + quantity);
     }
@@ -125,6 +133,6 @@ public class Team {
     }
 
     public boolean hasItem(String itemName) {
-        return inventory.getOrDefault(itemName, 0) > 0;
+        return countItem(itemName) > 0;
     }
 }

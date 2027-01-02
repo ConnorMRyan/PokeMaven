@@ -29,7 +29,7 @@ public class ActionValidator {
         }
 
         if (action instanceof MoveBase) {
-            return ((MoveBase) action).canUse();
+            return ((MoveBase) action).canUse() && !defender.isFainted();
         }
         if (action instanceof SwitchMonster) {
             return ((SwitchMonster) action).isValid(user);

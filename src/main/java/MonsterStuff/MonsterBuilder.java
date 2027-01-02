@@ -48,11 +48,12 @@ public class MonsterBuilder {
 
     private Monster makeMonster(Pokemon pkmn, int lvl, String Nick) {
         // PokeAPI's order is HP, attack, defense, special attack, special defense, speed
-        int HP = pkmn.getStats().get(0).getBase_stat();
-        int ATK = pkmn.getStats().get(1).getBase_stat();
-        int DEF = pkmn.getStats().get(2).getBase_stat();
-        int SPC = pkmn.getStats().get(3).getBase_stat();
-        int SPD = pkmn.getStats().get(5).getBase_stat();
+        int HP = pkmn.getOriginalStat("hp", pkmn.getStats().get(0).getBase_stat());
+        int ATK = pkmn.getOriginalStat("attack", pkmn.getStats().get(1).getBase_stat());
+        int DEF = pkmn.getOriginalStat("defense", pkmn.getStats().get(2).getBase_stat());
+        // Generation 1 had one Special, which wasn't always either of today's two
+        int SPC = pkmn.getOriginalStat("special", pkmn.getStats().get(3).getBase_stat());
+        int SPD = pkmn.getOriginalStat("speed", pkmn.getStats().get(5).getBase_stat());
 
         // Types added after generation 1 are left out. That gives the original typing: Magnemite is
         // just electric again, and Clefairy is normal.

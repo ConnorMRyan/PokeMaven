@@ -2,6 +2,11 @@ package BattleStuff;
 
 import ActionStuff.ActionResult;
 
+import ActionStuff.Move.MoveBase;
+import MonsterStuff.Monster;
+import MonsterStuff.Status;
+import Utils.Dice;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 
@@ -14,7 +19,7 @@ public class TurnResolver {
         actionQueue.add(firstAction);
         actionQueue.add(secondAction);
         ArrayList<BattleEffect> endTurnEffects = new ArrayList<>();
-        endTurnEffects.add(new BurnResidualEffect());
+        endTurnEffects.add(new StatusDamageEffect());
 
         actionQueue.sort(Comparator
                 .comparingInt((TurnAction turnAction) -> turnAction.getAction().getPriority())
@@ -31,11 +36,28 @@ public class TurnResolver {
         }
     }
 
+    /** A sleeping monster can't move, not even on the turn it wakes up. A paralyzed one can't a quarter of the time. */
+    private boolean canMove(Monster monster) {
+        if (monster.getStatus() == Status.SLEEP) {
+            System.out.println(monster.getNAME() + (monster.sleepThroughTurn() ? " woke up" : " is fast asleep"));
+            return false;
+        }
+        if (monster.getStatus() == Status.PARALYSIS && Dice.chance(25)) {
+            System.out.println(monster.getNAME() + " is fully paralyzed");
+            return false;
+        }
+        return true;
+    }
+
     private void executeAction(TurnAction turnAction, ArrayList<BattleEffect> endTurnEffects) {
         Team actingTeam = turnAction.getActingTeam();
         Team targetTeam = turnAction.getTargetTeam();
 
         if (!actionValidator.isLegal(turnAction)) {
+            return;
+        }
+
+        if (turnAction.getAction() instanceof MoveBase && !canMove(actingTeam.activeMonster)) {
             return;
         }
 

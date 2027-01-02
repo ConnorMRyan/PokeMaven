@@ -1,7 +1,6 @@
 package Utils;
 
-import ActionStuff.Move.BattleMove;
-import ActionStuff.Move.MoveBuilder;
+import ActionStuff.Move.*;
 import MonsterStuff.Monster;
 import MonsterStuff.MonsterBuilder;
 import org.junit.jupiter.api.AfterEach;
@@ -70,15 +69,61 @@ class PokeDataTest {
         assertEquals(Types.NO_TYPE, magnemite.getType2());
     }
 
+    private MoveBase build(String name) throws IOException {
+        return new MoveBuilder().getMoveBase(pokeData.getMove(name));
+    }
+
     @Test
-    void onlyMovesThatDoDamageAreBuilt() throws IOException {
-        MoveBuilder builder = new MoveBuilder();
-        BattleMove flamethrower = (BattleMove) builder.getMoveBase(pokeData.getMove("flamethrower"));
+    void movesAreBuiltByWhatTheyDo() throws IOException {
+        BattleMove flamethrower = (BattleMove) build("flamethrower");
         assertEquals(90, flamethrower.getPower());
         assertEquals(Types.FIRE, flamethrower.getType());
-        assertNotNull(builder.getMoveBase(pokeData.getMove("ember")));
-        assertEquals(100, ((BattleMove) builder.getMoveBase(pokeData.getMove("swift"))).getAccuracy());
-        assertNull(builder.getMoveBase(pokeData.getMove("growl")));
+        assertNotNull(build("ember"));
+        assertEquals(100, ((BattleMove) build("swift")).getAccuracy());
+        assertTrue(build("thunder-wave") instanceof StatusMove);
+        assertTrue(build("swords-dance") instanceof StatusBoostMove);
+        assertTrue(build("recover") instanceof HealMove);
+        assertNull(build("double-team"), "There is no evasion");
+    }
+
+    @Test
+    void movesHaveTheirOriginalNumbers() throws IOException {
+        BattleMove blizzard = (BattleMove) build("blizzard");
+        assertEquals(90, blizzard.getAccuracy());
+        assertEquals(120, blizzard.getPower());
+        assertEquals(Types.NORMAL, ((BattleMove) build("bite")).getType());
+        assertEquals(20, build("recover").getMaxPP());
+    }
+
+    @Test
+    void specialIsTheOriginalOne() throws IOException {
+        Monster chansey = new MonsterBuilder(pokeData).makeMonsterWithName("chansey", 50);
+        assertEquals((((105 + 15) * 2 + 63) * 50) / 100 + 5, chansey.getSPC());
+    }
+
+    @Test
+    void filesSavedWithoutPastStatsAreDownloadedAgain() throws IOException {
+        Path file = folder.resolve("PokemonJSONs/NAME/chansey.json");
+        Files.createDirectories(file.getParent());
+        Files.write(file, "{\"name\":\"old\",\"stats\":[],\"types\":[]}".getBytes());
+        assertEquals("chansey", pokeData.getPokemon("chansey").getName());
+        api.close();
+        Files.write(file, "{\"name\":\"old\",\"stats\":[],\"types\":[]}".getBytes());
+        assertEquals("old", pokeData.getPokemon("chansey").getName(), "Without the internet, the old file still works");
+    }
+
+    @Test
+    void sideEffectsComeWithTheMove() throws IOException {
+        Monster user = new MonsterBuilder(pokeData).makeMonsterWithName("charizard", 50);
+        Monster target = new MonsterBuilder(pokeData).makeMonsterWithName("squirtle", 50);
+        build("swords-dance").execute(user, target);
+        assertEquals(2, user.getAtkMod());
+        build("tail-whip").execute(user, target);
+        assertEquals(-1, target.getDefMod());
+        build("double-edge").execute(user, target);
+        assertTrue(user.getCurrentHp() < user.getTOTAL_HP());
+        build("recover").execute(user, target);
+        assertEquals(user.getTOTAL_HP(), user.getCurrentHp());
     }
 
     @Test

@@ -21,6 +21,8 @@ public class Monster {
     private final int SPD; // Speed
     private int spdMod = 0;
     private Status status = Status.NONE;
+    /** Turns still to be slept through. */
+    private int sleepTurns;
     public boolean fainted;
     private final ArrayList<MoveBase> movesList = new ArrayList<>();
 
@@ -311,6 +313,64 @@ public class Monster {
         if (this.status == Status.NONE) {
             this.status = status;
         }
+    }
+
+    public boolean isType(int type) {
+        return TYPE_ONE == type || TYPE_TWO == type;
+    }
+
+    public void fallAsleep(int turns) {
+        if (status == Status.NONE) {
+            status = Status.SLEEP;
+            sleepTurns = turns;
+        }
+    }
+
+    /** Sleeps through a turn, and returns whether that was the last one. */
+    public boolean sleepThroughTurn() {
+        sleepTurns--;
+        if (sleepTurns <= 0) {
+            status = Status.NONE;
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Raises or lowers a stat by a number of stages, between -6 and 6.
+     *
+     * @param stat PokeAPI's name for it. There's one Special here, so both of today's specials change it.
+     * @return whether it changed, which it doesn't at either end
+     */
+    public boolean changeStat(String stat, int by) {
+        int before;
+        int after;
+        switch (stat) {
+            case "attack":
+                before = atkMod;
+                after = atkMod = limit(atkMod + by);
+                break;
+            case "defense":
+                before = defMod;
+                after = defMod = limit(defMod + by);
+                break;
+            case "special-attack":
+            case "special-defense":
+                before = spcMod;
+                after = spcMod = limit(spcMod + by);
+                break;
+            case "speed":
+                before = spdMod;
+                after = spdMod = limit(spdMod + by);
+                break;
+            default:
+                throw new IllegalArgumentException("No such stat: " + stat);
+        }
+        return before != after;
+    }
+
+    private static int limit(int stage) {
+        return Math.max(-6, Math.min(6, stage));
     }
 
     public void setFainted(boolean fainted) {
