@@ -24,32 +24,32 @@ class ComputerMoveTest {
 
     @Test
     void picksTheStrongestMoveWhereverItIs() {
-        assertSame(strong, Battle.chooseMove(user(NO_TYPE, strong, weak), target));
-        assertSame(strong, Battle.chooseMove(user(NO_TYPE, weak, strong), target));
+        assertSame(strong, AI.chooseMove(user(NO_TYPE, strong, weak), target));
+        assertSame(strong, AI.chooseMove(user(NO_TYPE, weak, strong), target));
     }
 
     @Test
     void skipsMovesWithNoUsesLeft() {
         BattleMove empty = new BattleMove(100, 100, NORMAL, 0, "Empty");
-        assertSame(weak, Battle.chooseMove(user(NO_TYPE, weak, empty), target));
+        assertSame(weak, AI.chooseMove(user(NO_TYPE, weak, empty), target));
     }
 
     @Test
     void countsTheSameTypeBonus() {
         BattleMove sameType = new BattleMove(80, 100, WATER, 10, "Same type");
-        assertSame(sameType, Battle.chooseMove(user(WATER, sameType, strong), target));
+        assertSame(sameType, AI.chooseMove(user(WATER, sameType, strong), target));
     }
 
     @Test
     void countsAccuracy() {
         BattleMove wild = new BattleMove(120, 50, NORMAL, 10, "Wild");
-        assertSame(strong, Battle.chooseMove(user(NO_TYPE, strong, wild), target));
+        assertSame(strong, AI.chooseMove(user(NO_TYPE, strong, wild), target));
     }
 
     @Test
     void countsTheTargetsBoosts() {
         BattleMove special = new BattleMove(80, 100, WATER, 10, "Special");
         target.setDefMod(2);
-        assertSame(special, Battle.chooseMove(user(NO_TYPE, special, strong), target));
+        assertSame(special, AI.chooseMove(user(NO_TYPE, special, strong), target));
     }
 }

@@ -5,36 +5,39 @@
 PokeMaven is a turn-based battle engine in Java that recreates generation 1 Pokémon battles. You play it from the command line, against the computer or a friend at the same keyboard. I started it in August 2020.
 
 ```
-blastoise did 94 to charizard with surf it was super effective!
---charizard--
-90 HP out of 184HP
--------------------
---blastoise--
-70 HP out of 185HP
--------------------
 -_-_-NigiriMon-_-_-
 1: Attack
-2: Use item
+2: Use item (2 Super Potions)
 3: Switch Pokemon
 4: Save and quit
 ----------------------
 1
-----charizard----
+----pikachu----
 ------Moves-----
-flamethrower: Has 15 PP out of 15
-wing-attack: Has 35 PP out of 35
-slash: Has 20 PP out of 20
-mega-punch: Has 20 PP out of 20
+thunderbolt: Has 15 PP out of 15
+quick-attack: Has 30 PP out of 30
+slam: Has 20 PP out of 20
+thunder-wave: Has 19 PP out of 20
 ----------------
+0: Go back
+1
+pikachu did 95 to pidgeot with thunderbolt it was super effective!
+pidgeot is fully paralyzed
+--pikachu--
+40 HP out of 141HP
+-------------------
+--pidgeot--
+69 HP out of 189HP (paralysis)
+-------------------
 ```
 
 *Part of a real battle between the two starter teams.*
 
 ## How it works
 
-- **Turns.** Attacks, items and switches are all a `BattleAction`. `TurnResolver` orders each turn's actions by priority and then speed, checks that each one is legal, and applies its effects. Burn damage comes at the end of the turn.
-- **The computer's choice.** It estimates the average damage of each move it can use, counting type matchups, stats and accuracy, and picks the highest.
-- **Data.** `PokeData` downloads Pokémon and moves from [PokeAPI](https://pokeapi.co/) the first time they're needed and keeps them on disk.
+- **Turns.** Attacks, items and switches are all a `BattleAction`. `TurnResolver` orders each turn's actions by priority and then speed, checks that each one is legal, and applies its effects. Burn and poison damage comes at the end of the turn.
+- **The computer's choice.** `AI` estimates the average damage of each move it can use, counting type matchups, stats and accuracy. It usually picks the highest, but it also heals, uses status moves, and switches out of a bad matchup when a teammate would do much better.
+- **Data.** `PokeData` downloads Pokémon and moves from [PokeAPI](https://pokeapi.co/) the first time they're needed and keeps them on disk. PokeAPI describes today's games, so the game looks up the older values it keeps: Chansey gets its 105 Special back, and Blizzard its 90% accuracy.
 - **Saves.** Teams and unfinished battles are stored as JSON. A custom Gson adapter records each move's class, so it loads back as the right type.
 
 ## The browser version
@@ -59,15 +62,16 @@ To make your own team, choose `1`. You need the internet the first time you use 
 ## What's in it
 
 - Generation 1 style damage: type matchups, same-type bonus, critical hits based on speed, and one Special stat
+- Stats and move data from generation 1, where PokeAPI records them
 - Turn order by priority, then speed
-- Switching, burn damage, and saving a battle to finish later
+- Burns, poison, paralysis and sleep, and moves that change stats, heal, drain or cause recoil
+- Switching, two Super Potions for each side, and saving a battle to finish later
 - A team builder that takes Pokémon and moves by name or ID
 
 ## Still to do
 
-- Moves that don't do damage, such as Growl, can't be added to a team yet. Side effects, such as Flamethrower's chance to burn, are skipped.
-- Teams don't start with any items, so "Use item" has no effect.
-- One-hit knockouts, draining moves and moves that take several turns
+- Freezing, confusion, flinching, and moves that change accuracy or evasion
+- One-hit knockouts, moves that hit several times or take several turns, and moves that knock out the user. Explosion, for example, has no downside yet.
 - A battle tower mode
 - Saving teams to a database. The game doesn't use one today, but `DatabaseConnection` is a working example of how it would connect to PostgreSQL, with its settings in environment variables.
 

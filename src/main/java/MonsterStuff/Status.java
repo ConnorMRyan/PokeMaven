@@ -3,5 +3,7 @@ package MonsterStuff;
 public enum Status {
     NONE,
     BURN,
-    PARALYSIS
+    PARALYSIS,
+    POISON,
+    SLEEP
 }

@@ -21,6 +21,7 @@ public class SwitchMonster extends BattleAction {
             return ActionResult.failed();
         }
         team.sendOut(id);
+        System.out.println(team.getTrainerName() + " sent out " + team.activeMonster.getNAME() + ".");
         return ActionResult.success();
     }
 

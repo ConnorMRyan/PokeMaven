@@ -76,7 +76,7 @@ public class TeamBuilder {
                 if (move != null) {
                     return move;
                 }
-                System.out.println("Sorry, only moves that do damage work so far. Please pick another.");
+                System.out.println("Sorry, that move doesn't work in this game yet. Please pick another.");
             } catch (FileNotFoundException e) {
                 System.out.println("Sorry, there's no move with that ID or name.");
             }

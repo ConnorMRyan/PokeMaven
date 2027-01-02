@@ -4,6 +4,13 @@ public class NamedURL {
     String name;
     String url;
 
+    public NamedURL() {
+    }
+
+    public NamedURL(String name) {
+        this.name = name;
+    }
+
     public String getName() {
         return name;
     }

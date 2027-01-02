@@ -2,130 +2,57 @@ package ActionStuff.Move;
 
 import ActionStuff.ActionResult;
 import MonsterStuff.Monster;
+import Utils.Dice;
 
-
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Scanner;
+import java.util.TreeMap;
 
+/** A move that raises the user's stats or lowers the target's, such as Swords Dance or Growl. */
 public class StatusBoostMove extends MoveBase {
-    Map<String, Integer> statsMap;
-    boolean targetOpp;
-    String statMoveName;
+    /** How many stages each stat changes by, under PokeAPI's names. */
+    private final Map<String, Integer> statsMap;
+    private final boolean targetOpp;
+    private final int accuracy;
 
-
-    public StatusBoostMove(final String str) {
-        statsMap = new HashMap<>();
-        final Scanner in = new Scanner(str);
-        in.useDelimiter(",");
-        this.statMoveName = in.next();
-        targetOpp = in.next().equals("true");
-        currentPP = in.nextInt();
-        in.useDelimiter("`");
-        while (in.hasNext()) {
-            final Scanner out = new Scanner(in.next());
-            out.useDelimiter(",");
-            statsMap.put(out.next(), out.nextInt());
-        }
-        maxPP = currentPP;
-
+    public StatusBoostMove(String name, int accuracy, int PP, boolean targetOpp, Map<String, Integer> statsMap) {
+        this.name = name;
+        this.accuracy = accuracy;
+        this.currentPP = PP;
+        this.maxPP = PP;
+        this.targetOpp = targetOpp;
+        this.statsMap = new TreeMap<>(statsMap);
     }
 
     @Override
-    public ActionResult execute(final Monster user, final Monster defender) {
+    public ActionResult execute(Monster user, Monster defender) {
         if (!canUse() || user.fainted) {
             return ActionResult.failed();
         }
-        System.out.println(user.getNAME() + " used " + statMoveName);
-        Monster target;
-        if (targetOpp) {
-            target = defender;
-        } else {
-            target = user;
-        }
-        if (statsMap.containsKey("speed")) {
-            target.setSpdMod(target.getSpdMod() + statsMap.get("speed"));
-            if (target.getSpdMod() + statsMap.get("speed") > 6) {
-                System.out.println("Speed is maxed!");
-                target.setSpdMod(6);
-            }
-            if (target.getSpdMod() <= -6) {
-                System.out.println("speed is min!");
-                target.setSpdMod(-6);
-            }
-        }
-        if (statsMap.containsKey("attack")) {
-            target.setAtkMod(target.getAtkMod() + (statsMap.get("attack")));
-            if (target.getAtkMod() >= 6) {
-                System.out.println("attack is maxed!");
-                target.setAtkMod(6);
-            }
-            if (target.getAtkMod() <= -6) {
-                System.out.println("attack is min!");
-                target.setAtkMod(-6);
-            }
-        }
-        if (statsMap.containsKey("defense")) {
-            target.setDefMod(target.getDefMod() + (statsMap.get("defense")));
-            if (target.getDefMod() >= 6) {
-                System.out.println("defense is maxed!");
-                target.setDefMod(6);
-            }
-            if (target.getDefMod() <= -6) {
-                System.out.println("defense is min!");
-                target.setDefMod(-6);
-            }
-        }
-        if (statsMap.containsKey("special-attack")) {
-            target.setSpcMod(target.getSpcMod() + (statsMap.get("special-attack")));
-            if (target.getSpcMod() >= 6) {
-                System.out.println("Special is maxed!");
-                target.setSpcMod(6);
-            }
-            if (target.getSpcMod() <= -6) {
-                System.out.println("Special is min!");
-                target.setSpcMod(-6);
-            }
-        }
         usePP();
+        System.out.println(user.getNAME() + " used " + name);
+        if (!Dice.chance(accuracy)) {
+            System.out.println("Sorry, " + name + " missed.");
+            return ActionResult.failed();
+        }
+        Monster target = targetOpp ? defender : user;
+        statsMap.forEach((stat, by) -> change(target, stat, by));
         return ActionResult.success();
     }
 
-    @Override
-    public int getPriority() {
-        return priority;
+    static void change(Monster target, String stat, int by) {
+        boolean changed = target.changeStat(stat, by);
+        String shown = stat.startsWith("special") ? "special" : stat;
+        System.out.println(target.getNAME() + "'s " + shown + (!changed ? " won't change any more" : by > 0 ? " rose" : " fell"));
     }
 
-    public String printMove() {
-        final StringBuilder toPrint = new StringBuilder("2\n" + statMoveName + "," + targetOpp + "," + currentPP + ",");
-        for (final String str : statsMap.keySet()) {
-            toPrint.append(str).append(",").append(statsMap.get(str)).append("`");
-        }
-        toPrint.append("\n");
-        return toPrint.toString();
-    }
-
-
+    /** It does no damage. The computer decides separately when a boost is worth a turn. */
     @Override
-    public String toString() {
-        return this.statMoveName;
-    }
-
-
-    @Override
-    public double estimateEffect(Monster user, Monster defender){
+    public double estimateEffect(Monster user, Monster defender) {
         return 0;
     }
 
     @Override
-    public int getCurrentPP() {
-        return currentPP;
-    }
-
-
-    @Override
-     void usePP() {
-        super.usePP();
+    public String toString() {
+        return name;
     }
 }
-

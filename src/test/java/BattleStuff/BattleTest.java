@@ -82,7 +82,7 @@ class BattleTest {
                 monster("grass", GRASS, 50, hit("leaf", GRASS, 90)),
                 monster("water", WATER, 50, hit("surf", WATER, 80)));
         team.getMonster(0).takeDamage(9999);
-        assertEquals(2, Battle.chooseReplacement(team, target));
+        assertEquals(2, AI.chooseReplacement(team, target));
     }
 
     @Test
@@ -116,5 +116,25 @@ class BattleTest {
         Monster venusaur = monster("venusaur", GRASS, 80, hit("razor-leaf", GRASS, 55));
         String shown = play(() -> venusaur.getMove(0).execute(venusaur, charizard), "");
         assertTrue(shown.contains("not very effective"));
+    }
+
+    @Test
+    void everyKindOfMoveSurvivesASave() throws Exception {
+        Team red = TeamStuff.TeamParser.makeTeam("Red");
+        Team blue = TeamStuff.TeamParser.makeTeam("Blue");
+        String save = "test-" + System.nanoTime();
+        try {
+            play(() -> new Battle(red, blue, true), "1 4 4 " + save + " ");
+            Battle resumed = BattleSaveManager.loadBattle(save);
+            assertEquals(red.getMonster(0).getCurrentHp(), resumed.teamOne.getMonster(0).getCurrentHp());
+            assertEquals(blue.activeMonster.getStatus(), resumed.teamTwo.activeMonster.getStatus());
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 4; j++) {
+                    assertSame(blue.getMonster(i).getMove(j).getClass(), resumed.teamTwo.getMonster(i).getMove(j).getClass());
+                }
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get("BattleSaves", save + ".json"));
+        }
     }
 }

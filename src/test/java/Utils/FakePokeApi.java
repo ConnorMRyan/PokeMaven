@@ -38,6 +38,20 @@ public class FakePokeApi implements AutoCloseable {
         move("ember", "damage-ailment", "fire", "40", "100");
         move("swift", "damage", "normal", "60", "null");
         move("quick-attack", "damage", "normal", "40", "100", 1);
+        put("/pokemon/chansey", "{\"id\":113,\"name\":\"chansey\",\"stats\":[{\"base_stat\":250},{\"base_stat\":5},{\"base_stat\":5},"
+                + "{\"base_stat\":35},{\"base_stat\":105},{\"base_stat\":50}],\"types\":[{\"type\":{\"name\":\"normal\"}}],"
+                + "\"past_stats\":[{\"generation\":{\"name\":\"generation-i\"},\"stats\":[{\"base_stat\":105,\"stat\":{\"name\":\"special\"}}]}]}");
+        put("/move/bite", fullMove("bite", "damage", "dark", 60, 100, "selected-pokemon", "",
+                "{\"type\":{\"name\":\"normal\"}}", "\"flinch_chance\":30"));
+        put("/move/blizzard", fullMove("blizzard", "damage-ailment", "ice", 110, 70, "all-opponents", "",
+                "{\"accuracy\":90,\"power\":null},{\"accuracy\":null,\"power\":120}", "\"ailment\":{\"name\":\"freeze\"},\"ailment_chance\":10"));
+        put("/move/thunder-wave", fullMove("thunder-wave", "ailment", "electric", 0, 90, "selected-pokemon", "",
+                "{\"accuracy\":100}", "\"ailment\":{\"name\":\"paralysis\"}"));
+        put("/move/swords-dance", fullMove("swords-dance", "net-good-stats", "normal", 0, 0, "user", change("attack", 2), "", "\"drain\":0"));
+        put("/move/tail-whip", fullMove("tail-whip", "net-good-stats", "normal", 0, 100, "all-opponents", change("defense", -1), "", "\"drain\":0"));
+        put("/move/double-team", fullMove("double-team", "net-good-stats", "normal", 0, 0, "user", change("evasion", 1), "", "\"drain\":0"));
+        put("/move/recover", fullMove("recover", "heal", "normal", 0, 0, "user", "", "{\"pp\":20}", "\"healing\":50"));
+        put("/move/double-edge", fullMove("double-edge", "damage", "normal", 120, 100, "selected-pokemon", "", "{\"power\":100}", "\"drain\":-33"));
         move("growl", "net-good-stats", "normal", "null", "100");
     }
 
@@ -55,7 +69,7 @@ public class FakePokeApi implements AutoCloseable {
             typeList.add("{\"type\":{\"name\":\"" + type + "\"}}");
         }
         String json = "{\"id\":" + id + ",\"name\":\"" + name + "\",\"stats\":[" + String.join(",", statList)
-                + "],\"types\":[" + String.join(",", typeList) + "]}";
+                + "],\"types\":[" + String.join(",", typeList) + "],\"past_stats\":[]}";
         answers.put("/pokemon/" + id, json);
         answers.put("/pokemon/" + name, json);
     }
@@ -67,6 +81,21 @@ public class FakePokeApi implements AutoCloseable {
     private void move(String name, String category, String type, String power, String accuracy, int priority) {
         answers.put("/move/" + name, "{\"name\":\"" + name + "\",\"pp\":15,\"power\":" + power + ",\"accuracy\":"
                 + accuracy + ",\"priority\":" + priority + ",\"type\":{\"name\":\"" + type + "\"},\"meta\":{\"category\":{\"name\":\"" + category + "\"}}}");
+    }
+
+    private void put(String path, String json) {
+        answers.put(path, json);
+    }
+
+    private static String change(String stat, int by) {
+        return "{\"change\":" + by + ",\"stat\":{\"name\":\"" + stat + "\"}}";
+    }
+
+    private static String fullMove(String name, String category, String type, int power, int accuracy, String target,
+                                   String statChanges, String pastValues, String meta) {
+        return "{\"name\":\"" + name + "\",\"pp\":5,\"power\":" + power + ",\"accuracy\":" + accuracy
+                + ",\"type\":{\"name\":\"" + type + "\"},\"target\":{\"name\":\"" + target + "\"},\"stat_changes\":[" + statChanges
+                + "],\"past_values\":[" + pastValues + "],\"meta\":{\"category\":{\"name\":\"" + category + "\"}," + meta + "}}";
     }
 
     @Override

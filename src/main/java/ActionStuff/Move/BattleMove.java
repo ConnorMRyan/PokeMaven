@@ -1,12 +1,11 @@
 package ActionStuff.Move;
 
 import ActionStuff.ActionResult;
-import BattleStuff.ApplyStatusEffect;
 import MonsterStuff.Monster;
 import MonsterStuff.Status;
+import Utils.Dice;
 import Utils.Types;
 
-import java.util.Random;
 import java.util.Scanner;
 import java.util.stream.IntStream;
 
@@ -18,14 +17,18 @@ import java.util.stream.IntStream;
  */
 
 public class BattleMove extends MoveBase {
-  private static final String CLASS_META_KEY = "BattleMove";
   /** Damage is multiplied by a random 217 to 254, divided by 255. */
   private static final double AVERAGE_ROLL = (217 + 254) / 2.;
-  private static Random rng = new Random();
-
   int power;
   int accuracy;
-  private boolean inflictsBurn;
+  /** A status the target may be left with, a stat of the target's that may drop, and how often either happens. */
+  private Status inflicts;
+  private String lowers;
+  private int effectChance;
+  /** The percentage of the damage that the user gets back. Below zero, the user takes it as recoil. */
+  private int drain;
+  /** Dream Eater only works on a sleeping target. */
+  private boolean needsSleep;
 
   public BattleMove(){}
 
@@ -63,20 +66,41 @@ public class BattleMove extends MoveBase {
     this.type = type;
     this.currentPP = PP;
     this.maxPP = PP;
-    this.inflictsBurn = false;
   }
 
-  public BattleMove setInflictsBurn(boolean inflictsBurn) {
-    this.inflictsBurn = inflictsBurn;
+  /** What a monster does once all of its moves are out of PP. */
+  public static BattleMove struggle() {
+    return new BattleMove(50, 100, Types.NO_TYPE, 1, "struggle").setDrain(-50);
+  }
+
+  public BattleMove setInflicts(Status status, int chance) {
+    this.inflicts = status;
+    this.effectChance = chance;
+    return this;
+  }
+
+  public BattleMove setLowers(String stat, int chance) {
+    this.lowers = stat;
+    this.effectChance = chance;
+    return this;
+  }
+
+  public BattleMove setDrain(int drain) {
+    this.drain = drain;
+    return this;
+  }
+
+  public BattleMove setNeedsSleep(boolean needsSleep) {
+    this.needsSleep = needsSleep;
     return this;
   }
 
   public static void setRandomSeed(long seed) {
-    rng = new Random(seed);
+    Dice.setSeed(seed);
   }
 
   public static void resetRandom() {
-    rng = new Random();
+    Dice.reset();
   }
 
 
@@ -94,76 +118,68 @@ public class BattleMove extends MoveBase {
     if (!canUse() || user.fainted) {
       return ActionResult.failed();
     }
-    if (isAHit()) {
-      double modifier = getModifier(user, target);
-      int crit = 1;
-      boolean isCrit = isACrit(user);
-      if (isCrit) {
-        crit = 2;
-      }
-      if (IntStream.of(Types.physical).anyMatch(x -> x == type)) {
-        int damage =
-                (int)
-                        Math.round(
-                                ((((((2 * user.getLEVEL() * crit) / 5.) + 2)
-                                        * this.getPower()
-                                        * (user.getEffectiveATK() / (double) target.getEffectiveDEF()))
-                                        / 50
-                                        + 2)
-                                        * modifier));
-        System.out.print(
-                user.getNAME()
-                        + " did "
-                        + damage
-                        + " to "
-                        + target.getNAME()
-                        + " with "
-                        + name
-                        + " it was "
-                        + superEffective(type, target));
-        if (isCrit) {
-          System.out.print(" and it was a crit" + "\n");
-        }
-
-        target.takeDamage(damage);
-      }
-      if (IntStream.of(Types.special).anyMatch(x -> x == type)) {
-        int damage =
-                (int)
-                        Math.round(
-                                ((((((2 * user.getLEVEL() * crit) / 5.) + 2)
-                                        * this.getPower()
-                                        * (user.getEffectiveSPC() / (double) target.getEffectiveSPC()))
-                                        / 50
-                                        + 2)
-                                        * modifier));
-        System.out.print(
-                user.getNAME()
-                        + " did "
-                        + damage
-                        + " to "
-                        + target.getNAME()
-                        + " with "
-                        + name
-                        + " it was "
-                        + superEffective(type, target));
-        if (isCrit) {
-          System.out.print(" and it was a crit");
-        }
-        target.takeDamage(damage);
-      }
-      System.out.println();
-      ActionResult actionResult = ActionResult.success();
-      if (inflictsBurn) {
-        actionResult.addImmediateEffect(new ApplyStatusEffect(true, Status.BURN));
-      }
-      usePP();
-      return actionResult;
-    } else {
-      System.out.println("Sorry, " + name + " missed.");
-      usePP();
+    usePP();
+    if (!worksOn(target)) {
+      System.out.println("It doesn't affect " + target.getNAME());
       return ActionResult.failed();
     }
+    if (!isAHit()) {
+      System.out.println("Sorry, " + name + " missed.");
+      return ActionResult.failed();
+    }
+    double modifier = getModifier(user, target);
+    boolean isCrit = isACrit(user);
+    int damage = (int) Math.round(baseDamage(user, target, isCrit ? 2 : 1) * modifier);
+    System.out.println(
+            user.getNAME()
+                    + " did "
+                    + damage
+                    + " to "
+                    + target.getNAME()
+                    + " with "
+                    + name
+                    + " it was "
+                    + superEffective(type, target)
+                    + (isCrit ? " and it was a crit" : ""));
+    int dealt = Math.min(damage, target.getCurrentHp());
+    target.takeDamage(damage);
+    if (modifier > 0) {
+      applySideEffects(user, target, dealt);
+    }
+    return ActionResult.success();
+  }
+
+  /** What the move does besides damage. */
+  private void applySideEffects(Monster user, Monster target, int dealt) {
+    if (drain > 0) {
+      user.heal(Math.max(1, dealt * drain / 100));
+      System.out.println(user.getNAME() + " drained some health");
+    } else if (drain < 0) {
+      user.takeDamage(Math.max(1, dealt * -drain / 100));
+      System.out.println(user.getNAME() + " was hurt by the recoil");
+    }
+    // In generation 1, a side effect never sticks to a target of the move's own type
+    if (target.isFainted() || target.isType(type)) {
+      return;
+    }
+    if (inflicts != null && target.getStatus() == Status.NONE && Dice.chance(effectChance)) {
+      StatusMove.inflict(inflicts, target);
+    }
+    if (lowers != null && Dice.chance(effectChance)) {
+      StatusBoostMove.change(target, lowers, -1);
+    }
+  }
+
+  private boolean worksOn(Monster target) {
+    return !needsSleep || target.getStatus() == Status.SLEEP;
+  }
+
+  /** Damage before the random roll, the same-type bonus and the matchup. */
+  private double baseDamage(Monster user, Monster target, int crit) {
+    boolean physical = IntStream.of(Types.physical).anyMatch(x -> x == type);
+    double attack = physical ? user.getEffectiveATK() : user.getEffectiveSPC();
+    double defense = physical ? target.getEffectiveDEF() : target.getEffectiveSPC();
+    return ((2 * user.getLEVEL() * crit) / 5. + 2) * power * (attack / defense) / 50 + 2;
   }
 
   /**
@@ -171,10 +187,10 @@ public class BattleMove extends MoveBase {
    */
   @Override
   public double estimateEffect(Monster user, Monster target) {
-    boolean physical = IntStream.of(Types.physical).anyMatch(x -> x == type);
-    double attack = physical ? user.getEffectiveATK() : user.getEffectiveSPC();
-    double defense = physical ? target.getEffectiveDEF() : target.getEffectiveSPC();
-    double base = ((2 * user.getLEVEL()) / 5. + 2) * power * (attack / defense) / 50 + 2;
+    if (!worksOn(target)) {
+      return 0;
+    }
+    double base = baseDamage(user, target, 1);
     return base * typeModifier(user, target) * (AVERAGE_ROLL / 255) * accuracy / 100;
   }
 
@@ -187,7 +203,7 @@ public class BattleMove extends MoveBase {
    */
 
   private double getModifier(Monster user, Monster defender) {
-    int val = rng.nextInt(38);
+    int val = Dice.roll(38);
     return ((217 + val) / 255.) * typeModifier(user, defender);
   }
 
@@ -203,14 +219,14 @@ public class BattleMove extends MoveBase {
   }
 
   private boolean isAHit() {
-    int val = rng.nextInt(256);
+    int val = Dice.roll(256);
     int target = (accuracy * 256) / 100;
     return val < target;
   }
 
   private boolean isACrit(Monster user) {
     int tVal = user.getSPD() / 2;
-    int target = rng.nextInt(256);
+    int target = Dice.roll(256);
     int critNum = Math.min(255, tVal);
     return target < critNum;
   }
@@ -260,26 +276,6 @@ public class BattleMove extends MoveBase {
 
   public String getMoveName() {
     return name;
-  }
-
-  @Override
-  public int getPriority() {
-    return priority;
-  }
-
-  public String printMove() {
-    return "0 \n"
-            + this.name
-            + ","
-            + this.power
-            + ","
-            + this.accuracy
-            + ","
-            + this.type
-            + ","
-            + this.currentPP
-            + ","
-            + "\n";
   }
 
   static String superEffective(int typeOne, Monster def) {

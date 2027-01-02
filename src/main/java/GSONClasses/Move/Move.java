@@ -7,6 +7,9 @@ import GSONClasses.Pokemon.Type;
 import com.google.gson.annotations.Expose;
 
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
 
 public class Move {
     @Expose
@@ -57,6 +60,49 @@ public class Move {
     NamedURL target;
     @Expose
     Type type;
+
+    public int getOriginalPower() {
+        return original(past -> past.power, power);
+    }
+
+    public int getOriginalAccuracy() {
+        return original(past -> past.accuracy, accuracy);
+    }
+
+    public int getOriginalPp() {
+        return original(past -> past.pp, pp);
+    }
+
+    public int getOriginalEffectChance(int now) {
+        return original(past -> past.effect_chance, now);
+    }
+
+    public String getOriginalType() {
+        return original(past -> past.type, new NamedURL(type.getName())).getName();
+    }
+
+    /** What a value was when the move first appeared. PokeAPI lists past values from oldest to newest. */
+    private <T> T original(Function<PastValue, T> value, T now) {
+        if (past_values != null) {
+            for (PastValue past : past_values) {
+                if (value.apply(past) != null) {
+                    return value.apply(past);
+                }
+            }
+        }
+        return now;
+    }
+
+    /** How many stages each stat changes by, such as attack by -1. */
+    public Map<String, Integer> getStatChangesByName() {
+        Map<String, Integer> changes = new TreeMap<>();
+        if (stat_changes != null) {
+            for (StatChange change : stat_changes) {
+                changes.put(change.stat.getName(), change.change);
+            }
+        }
+        return changes;
+    }
 
     public int getAccuracy() {
         return accuracy;
@@ -280,12 +326,13 @@ class StatChange{
 
 
 
+/** Only the values that changed are set. */
 class PastValue{
-    int accuracy;
-    int effect_chance;
+    Integer accuracy;
+    Integer effect_chance;
     List<EffectEntry> effect_entries;
-    int power;
-    int pp;
+    Integer power;
+    Integer pp;
     NamedURL type;
     NamedURL version_group;
 }

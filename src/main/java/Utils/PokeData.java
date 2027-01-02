@@ -34,23 +34,32 @@ public class PokeData {
      * @throws FileNotFoundException if there is no Pokemon with that ID or name
      */
     public Pokemon getPokemon(String idOrName) throws IOException {
-        return gson.fromJson(load("PokemonJSONs", idOrName), Pokemon.class);
+        Pokemon pokemon = gson.fromJson(load("PokemonJSONs", idOrName, false), Pokemon.class);
+        if (pokemon.hasPastStats()) {
+            return pokemon;
+        }
+        try {
+            return gson.fromJson(load("PokemonJSONs", idOrName, true), Pokemon.class);
+        } catch (IOException e) {
+            // Offline, today's stats will do
+            return pokemon;
+        }
     }
 
     /**
      * @throws FileNotFoundException if there is no move with that ID or name
      */
     public Move getMove(String idOrName) throws IOException {
-        return gson.fromJson(load("MoveJSONs", idOrName), Move.class);
+        return gson.fromJson(load("MoveJSONs", idOrName, false), Move.class);
     }
 
-    private String load(String kind, String idOrName) throws IOException {
+    private String load(String kind, String idOrName, boolean again) throws IOException {
         String key = idOrName.toLowerCase(Locale.ROOT);
         if (!key.matches("[a-z0-9-]+")) {
             throw new FileNotFoundException("Not a valid ID or name: " + idOrName);
         }
         Path file = folder.resolve(kind).resolve(key.matches("[0-9]+") ? "ID" : "NAME").resolve(key + ".json");
-        if (Files.exists(file)) {
+        if (!again && Files.exists(file)) {
             return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
         }
         String json = kind.equals("MoveJSONs") ? apiParser.getAMove(key) : apiParser.getAMonster(key);

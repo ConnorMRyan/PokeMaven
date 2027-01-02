@@ -5,6 +5,9 @@ import BattleStuff.Team;
 import MonsterStuff.Monster;
 
 public class HealingItem extends Item {
+    public static final String SUPER_POTION = "Super Potion";
+    private static final int SUPER_POTION_HEAL = 50;
+
     private final int healAmount;
     private final Team ownerTeam;
 
@@ -12,6 +15,10 @@ public class HealingItem extends Item {
         super(itemName);
         this.ownerTeam = ownerTeam;
         this.healAmount = healAmount;
+    }
+
+    public static HealingItem superPotion(Team ownerTeam) {
+        return new HealingItem(ownerTeam, SUPER_POTION, SUPER_POTION_HEAL);
     }
 
     public boolean canUse(Monster user) {
@@ -28,6 +35,7 @@ public class HealingItem extends Item {
             return ActionResult.failed();
         }
         user.heal(healAmount);
+        System.out.println(ownerTeam.getTrainerName() + " used a " + itemName + " on " + user.getNAME());
         return ActionResult.success();
     }
 }

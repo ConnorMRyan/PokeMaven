@@ -2,15 +2,19 @@ package BattleStuff;
 
 import ActionStuff.BattleAction;
 import ActionStuff.Item.HealingItem;
+import ActionStuff.Move.BattleMove;
 import ActionStuff.Move.MoveBase;
 import ActionStuff.SwitchMonster;
 import MonsterStuff.Monster;
+import MonsterStuff.Status;
 import Utils.Input;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Scanner;
 
 public class Battle {
+    private static final int POTIONS = 2;
+
     Team teamOne;
     Team teamTwo;
     int activeID = 1;
@@ -58,6 +62,8 @@ public class Battle {
         this.versusAi = versusAi;
         teamOne.setActiveMonster();
         teamTwo.setActiveMonster();
+        teamOne.addItem(HealingItem.SUPER_POTION, POTIONS);
+        teamTwo.addItem(HealingItem.SUPER_POTION, POTIONS);
         this.activeID = 1;
         refreshActiveTeamPointers();
     }
@@ -131,6 +137,9 @@ public class Battle {
     }
 
     private void printWinner() {
+        if (!teamOne.canContinue() && !teamTwo.canContinue()) {
+            System.out.println("It's a draw!");
+        }
         if (teamOne.canContinue()) {
             System.out.println(teamOne.trainerName + " Won!");
         }
@@ -155,7 +164,7 @@ public class Battle {
         }
         int index;
         if (computer) {
-            index = chooseReplacement(team, rival.activeMonster);
+            index = AI.chooseReplacement(team, rival.activeMonster);
         } else {
             System.out.println(team.trainerName + ", " + team.activeMonster.getNAME() + " fainted.");
             do {
@@ -164,24 +173,6 @@ public class Battle {
         }
         team.sendOut(index);
         System.out.println(team.trainerName + " sent out " + team.activeMonster.getNAME() + ".");
-    }
-
-    /** The monster whose best move does the most to the target. */
-    static int chooseReplacement(Team team, Monster target) {
-        int best = -1;
-        double bestEffect = Double.NEGATIVE_INFINITY;
-        for (int i = 0; i < team.numPokemon(); i++) {
-            Monster monster = team.getMonster(i);
-            if (monster.fainted) {
-                continue;
-            }
-            double effect = chooseMove(monster, target).estimateEffect(monster, target);
-            if (best == -1 || effect > bestEffect) {
-                best = i;
-                bestEffect = effect;
-            }
-        }
-        return best;
     }
 
     private boolean canSendOut(Team team, int index) {
@@ -193,21 +184,7 @@ public class Battle {
     }
 
     BattleAction compTurn() {
-        return chooseMove(inactiveTeam.activeMonster, activeTeam.activeMonster);
-    }
-
-    /** Picks the usable move with the highest estimate. With none left, the first move is tried and fails. */
-    static MoveBase chooseMove(Monster user, Monster target) {
-        MoveBase best = null;
-        double bestEffect = Double.NEGATIVE_INFINITY;
-        for (MoveBase move : user.getMovesList()) {
-            double effect = move.estimateEffect(user, target);
-            if (move.canUse() && effect > bestEffect) {
-                best = move;
-                bestEffect = effect;
-            }
-        }
-        return best != null ? best : user.getMove(0);
+        return AI.chooseAction(inactiveTeam, activeTeam);
     }
 
     void displayHP(Monster monster) {
@@ -216,7 +193,8 @@ public class Battle {
                 monster.getCurrentHp()
                         + " HP out of "
                         + monster.getTOTAL_HP()
-                        + "HP");
+                        + "HP"
+                        + (monster.getStatus() == Status.NONE ? "" : " (" + monster.getStatus().name().toLowerCase() + ")"));
         System.out.println("-------------------");
 
     }
@@ -254,6 +232,10 @@ public class Battle {
     BattleAction battleTurn() {
         printBattleMenu();
         int choice = Input.readNumber(in) - 1;
+        if (choice == 0 && activeTeam.activeMonster.getMovesList().stream().noneMatch(MoveBase::canUse)) {
+            System.out.println("There's no PP left for any move");
+            return BattleMove.struggle();
+        }
         if (choice == 0) {
             displayAttacks(activeTeam.activeMonster);
             System.out.println("0: Go back");
@@ -261,11 +243,11 @@ public class Battle {
             return move != null ? move : battleTurn();
         }
         if (choice == 1) {
-            HealingItem potion = new HealingItem(activeTeam, "Potion", 20);
+            HealingItem potion = HealingItem.superPotion(activeTeam);
             if (potion.canUse(activeTeam.activeMonster)) {
                 return potion;
             }
-            System.out.println("Sorry, you can't use a Potion now.");
+            System.out.println("Sorry, you can't use a Super Potion now.");
             return battleTurn();
         }
         if (choice == 2) {
@@ -286,7 +268,7 @@ public class Battle {
     void printBattleMenu() {
         System.out.println("-_-_-NigiriMon-_-_-");
         System.out.println("1: Attack");
-        System.out.println("2: Use item");
+        System.out.println("2: Use item (" + activeTeam.countItem(HealingItem.SUPER_POTION) + " Super Potions)");
         System.out.println("3: Switch Pokemon");
         System.out.println("4: Save and quit");
         System.out.println("----------------------");
@@ -303,7 +285,7 @@ public class Battle {
             return getMove();
         }
         MoveBase move = activeTeam.activeMonster.getMove(moveNum);
-        if (!move.canUse() && activeTeam.activeMonster.getMovesList().stream().anyMatch(MoveBase::canUse)) {
+        if (!move.canUse()) {
             System.out.println("Sorry, " + move.name + " is out of PP");
             return getMove();
         }
